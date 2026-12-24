@@ -8,6 +8,7 @@ import {
   ClipboardCheck,
   Plus,
   Route,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import { LUANDA_ZONE_PRESETS } from "@/modules/service-areas/schemas";
@@ -20,6 +21,8 @@ import {
   type DeliveryStop,
 } from "@/modules/multi-stop/engine";
 import { createProofOfDelivery } from "@/modules/pod/engine";
+import { optimizeMultiStopRoute } from "@/modules/route-optimizer/engine";
+import { assessDelayRisk } from "@/modules/ai-gateway/engine";
 
 const ZONE_NAMES = Object.keys(LUANDA_ZONE_PRESETS);
 
@@ -87,6 +90,33 @@ export function MultiStopBuilder() {
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const finalization = canFinalizeMultiStopOrder(stops);
+  const routePlan = optimizeMultiStopRoute({
+    origin: LUANDA_ZONE_PRESETS.Viana!,
+    stops: stops.map((s) => ({
+      id: s.id,
+      label: s.zoneLabel,
+      location: s.location,
+    })),
+  });
+  const delayRisk = assessDelayRisk({
+    distanceKm: routePlan.originalDistanceKm,
+    stopsCount: stops.length,
+    hourLuanda: 17,
+    hasHeavyEquipment: false,
+  });
+  const hasOptimizationGain = routePlan.distanceSavedKm > 0.2;
+
+  function applySuggestedOrder() {
+    const byId = new Map(stops.map((s) => [s.id, s]));
+    const reordered = routePlan.suggestedStopIds
+      .map((id) => byId.get(id))
+      .filter((s): s is DeliveryStop => Boolean(s))
+      .map((s, idx) => ({ ...s, sequenceOrder: idx + 1 }));
+    setStops(reordered);
+    setFeedback(
+      `Sequência optimizada aprovada pelo cliente (${routePlan.distanceSavedKm.toFixed(1)} km poupados).`
+    );
+  }
 
   function handleAddStop(e: React.FormEvent) {
     e.preventDefault();
@@ -319,9 +349,33 @@ export function MultiStopBuilder() {
         </button>
       </form>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400">
-        <span>{finalization.reason}</span>
-        {feedback && <span className="font-medium text-orange-600">{feedback}</span>}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs dark:border-slate-800 dark:bg-slate-950/60">
+        <div className="space-y-0.5">
+          <p className="font-semibold">
+            Route Optimizer: {routePlan.originalDistanceKm} km →{" "}
+            <span className="text-emerald-700 dark:text-emerald-400">
+              {routePlan.optimizedDistanceKm} km (~{routePlan.estimatedDurationMin} min)
+            </span>
+          </p>
+          <p className="text-[11px] text-slate-500">
+            Risco de atraso (IA):{" "}
+            <strong className="uppercase">{delayRisk.riskLevel}</strong> ({delayRisk.riskScore}/100) •{" "}
+            {finalization.reason}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {hasOptimizationGain && (
+            <button
+              type="button"
+              onClick={applySuggestedOrder}
+              className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-500"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Aprovar sequência (-{routePlan.distanceSavedKm.toFixed(1)} km)
+            </button>
+          )}
+          {feedback && <span className="font-medium text-orange-600">{feedback}</span>}
+        </div>
       </div>
     </section>
   );
