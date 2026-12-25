@@ -8,8 +8,14 @@ import { LUANDA_ZONE_PRESETS, type GeoPoint } from "@/modules/service-areas/sche
 import { calculateDistanceKm } from "@/modules/geofencing/engine";
 import {
   calculateSmartPrice,
+  DEMAND_LABELS,
+  DEMAND_LEVELS,
   lockQuoteForConfirmation,
+  TRAFFIC_LABELS,
+  TRAFFIC_LEVELS,
+  type DemandLevel,
   type PricingQuote,
+  type TrafficLevel,
 } from "@/modules/pricing/engine";
 import { formatAOA } from "@/shared/config/app";
 
@@ -28,6 +34,8 @@ export function BookingPricingSimulator() {
   const [waitingMin, setWaitingMin] = useState(30);
   const [helpersCount, setHelpersCount] = useState(0);
   const [urgency, setUrgency] = useState<"normal" | "express" | "urgent">("normal");
+  const [trafficLevel, setTrafficLevel] = useState<TrafficLevel>("moderate");
+  const [demandLevel, setDemandLevel] = useState<DemandLevel>("normal");
   const [includeInsurance, setIncludeInsurance] = useState(false);
   const [customPickup, setCustomPickup] = useState<GeoPoint | null>(null);
   const [lockedQuote, setLockedQuote] = useState<PricingQuote | null>(null);
@@ -38,10 +46,17 @@ export function BookingPricingSimulator() {
     2,
     Number((calculateDistanceKm(pickup, destination) * 1.25).toFixed(1))
   );
+  const estimatedDurationMin = Math.max(
+    15,
+    Math.round((estimatedDistanceKm / 26) * 60 + Math.max(0, stopsCount - 1) * 12)
+  );
 
   const liveQuote = calculateSmartPrice({
     vehicleCategorySlug,
     distanceKm: estimatedDistanceKm,
+    estimatedDurationMin,
+    trafficLevel,
+    demandLevel,
     stopsCount,
     estimatedWaitingMin: waitingMin,
     urgency,
@@ -133,6 +148,42 @@ export function BookingPricingSimulator() {
             >
               {ZONE_NAMES.map((z) => (
                 <option key={z} value={z} className="text-slate-900">{z}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-medium">Engarrafamento / Trânsito</label>
+            <select
+              value={trafficLevel}
+              onChange={(e) => {
+                setTrafficLevel(e.target.value as TrafficLevel);
+                setLockedQuote(null);
+              }}
+              className="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-xs dark:border-slate-700"
+            >
+              {TRAFFIC_LEVELS.map((lvl) => (
+                <option key={lvl} value={lvl} className="text-slate-900">
+                  {TRAFFIC_LABELS[lvl]}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-medium">Demanda na zona</label>
+            <select
+              value={demandLevel}
+              onChange={(e) => {
+                setDemandLevel(e.target.value as DemandLevel);
+                setLockedQuote(null);
+              }}
+              className="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-xs dark:border-slate-700"
+            >
+              {DEMAND_LEVELS.map((lvl) => (
+                <option key={lvl} value={lvl} className="text-slate-900">
+                  {DEMAND_LABELS[lvl]}
+                </option>
               ))}
             </select>
           </div>

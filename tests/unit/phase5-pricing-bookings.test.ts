@@ -12,6 +12,9 @@ describe("Fase 5 — Smart Pricing & Multi-Destination Pricing Engine", () => {
     const quote = calculateSmartPrice({
       vehicleCategorySlug: "general-cargo",
       distanceKm: 20,
+      estimatedDurationMin: 0,
+      trafficLevel: "free",
+      demandLevel: "normal",
       stopsCount: 1,
       estimatedWaitingMin: 30, // grátis
       urgency: "normal",
@@ -35,6 +38,9 @@ describe("Fase 5 — Smart Pricing & Multi-Destination Pricing Engine", () => {
     const quote = calculateSmartPrice({
       vehicleCategorySlug: "van",
       distanceKm: 10,
+      estimatedDurationMin: 40, // 40 * 200 = 8.000
+      trafficLevel: "heavy", // +22%
+      demandLevel: "high", // +12%
       stopsCount: 4, // 3 paragens extras * 7.500 = 22.500
       estimatedWaitingMin: 50, // 20 min * 250 = 5.000
       urgency: "express", // +15%
@@ -44,6 +50,9 @@ describe("Fase 5 — Smart Pricing & Multi-Destination Pricing Engine", () => {
       estimatedTollsAoa: 1500,
     });
 
+    expect(quote.durationPriceAoa).toBe(8000);
+    expect(quote.trafficAdjustmentAoa).toBeGreaterThan(0);
+    expect(quote.demandAdjustmentAoa).toBeGreaterThan(0);
     expect(quote.stopsPriceAoa).toBe(22500);
     expect(quote.waitingPriceAoa).toBe(5000);
     expect(quote.specialServicesAoa).toBe(26000);
@@ -51,17 +60,41 @@ describe("Fase 5 — Smart Pricing & Multi-Destination Pricing Engine", () => {
     expect(quote.totalPriceAoa).toBe(
       quote.basePriceAoa +
         quote.distancePriceAoa +
+        quote.durationPriceAoa +
         quote.stopsPriceAoa +
+        quote.trafficAdjustmentAoa +
+        quote.demandAdjustmentAoa +
         quote.waitingPriceAoa +
         quote.specialServicesAoa +
         quote.additionalFeesAoa
     );
   });
 
+  it("aplica desconto em demanda baixa e mantém tecto máximo transparente", () => {
+    const lowDemand = calculateSmartPrice({
+      vehicleCategorySlug: "pickup",
+      distanceKm: 10,
+      estimatedDurationMin: 20,
+      trafficLevel: "free",
+      demandLevel: "low",
+      stopsCount: 1,
+      estimatedWaitingMin: 0,
+      urgency: "normal",
+      unloadComplexity: "standard",
+      extraHelpersCount: 0,
+      includeInsuranceAddon: false,
+      estimatedTollsAoa: 0,
+    });
+    expect(lowDemand.demandAdjustmentAoa).toBeLessThan(0);
+  });
+
   it("bloqueia cotação após confirmação para impedir alteração unilateral", () => {
     const quote = calculateSmartPrice({
       vehicleCategorySlug: "pickup",
       distanceKm: 12,
+      estimatedDurationMin: 25,
+      trafficLevel: "moderate",
+      demandLevel: "normal",
       stopsCount: 1,
       estimatedWaitingMin: 0,
       urgency: "normal",
