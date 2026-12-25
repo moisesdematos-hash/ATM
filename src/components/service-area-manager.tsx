@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -14,13 +15,20 @@ import { VEHICLE_CATALOG } from "@/modules/vehicles/catalog";
 import {
   LUANDA_CORRIDORS,
   LUANDA_ZONE_PRESETS,
+  type GeoPoint,
   type ServiceArea,
 } from "@/modules/service-areas/schemas";
 import {
   buildVoluntaryExtensionOffer,
   evaluateRouteCompatibility,
 } from "@/modules/geofencing/engine";
+import { saveServiceAreaToSupabase } from "@/shared/supabase/repository";
 import { formatAOA } from "@/shared/config/app";
+
+const LuandaMapPicker = dynamic(
+  () => import("@/components/luanda-map-picker").then((m) => m.LuandaMapPicker),
+  { ssr: false }
+);
 
 const ZONE_NAMES = Object.keys(LUANDA_ZONE_PRESETS);
 
@@ -48,6 +56,8 @@ export function ServiceAreaManager() {
   const [radiusKm, setRadiusKm] = useState("15");
   const [selectedCategory, setSelectedCategory] = useState("van");
   const [selectedCorridor, setSelectedCorridor] = useState<string>(LUANDA_CORRIDORS[0]);
+  const [customCenter, setCustomCenter] = useState<GeoPoint | null>(null);
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
 
   // Simulador de pedido para testar compatibilidade geográfica
   const [simPickup, setSimPickup] = useState("Viana");
@@ -55,9 +65,9 @@ export function ServiceAreaManager() {
   const [simCategory, setSimCategory] = useState("general-cargo");
   const [voluntaryAccepted, setVoluntaryAccepted] = useState(false);
 
-  function handleAddArea(e: React.FormEvent) {
+  async function handleAddArea(e: React.FormEvent) {
     e.preventDefault();
-    const center = LUANDA_ZONE_PRESETS[centerZone] ?? LUANDA_ZONE_PRESETS.Luanda!;
+    const center = customCenter ?? LUANDA_ZONE_PRESETS[centerZone] ?? LUANDA_ZONE_PRESETS.Luanda!;
     const newArea: ServiceArea = {
       id: `sa-${Date.now()}`,
       transporterId: "demo-transporter",
@@ -74,6 +84,12 @@ export function ServiceAreaManager() {
     };
     setAreas((prev) => [newArea, ...prev]);
     setAreaName("");
+    const result = await saveServiceAreaToSupabase(newArea);
+    setSyncNotice(
+      result.synced
+        ? "Área guardada com sucesso no Supabase (PostGIS)."
+        : result.reason ?? "Guardada localmente nesta sessão."
+    );
   }
 
   function toggleSuspend(id: string) {
@@ -252,6 +268,18 @@ export function ServiceAreaManager() {
               </option>
             ))}
           </select>
+        </div>
+        <div className="sm:col-span-2 lg:col-span-5">
+          <LuandaMapPicker
+            center={customCenter ?? LUANDA_ZONE_PRESETS[centerZone] ?? LUANDA_ZONE_PRESETS.Luanda!}
+            radiusKm={Math.max(1, Number(radiusKm) || 15)}
+            onSelectPoint={(pt) => setCustomCenter(pt)}
+          />
+          {syncNotice && (
+            <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">
+              {syncNotice}
+            </p>
+          )}
         </div>
       </form>
 

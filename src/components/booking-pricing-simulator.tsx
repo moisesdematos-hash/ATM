@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { Calculator, Lock } from "lucide-react";
 import { VEHICLE_CATALOG } from "@/modules/vehicles/catalog";
-import { LUANDA_ZONE_PRESETS } from "@/modules/service-areas/schemas";
+import { LUANDA_ZONE_PRESETS, type GeoPoint } from "@/modules/service-areas/schemas";
 import { calculateDistanceKm } from "@/modules/geofencing/engine";
 import {
   calculateSmartPrice,
@@ -11,6 +12,11 @@ import {
   type PricingQuote,
 } from "@/modules/pricing/engine";
 import { formatAOA } from "@/shared/config/app";
+
+const LuandaMapPicker = dynamic(
+  () => import("@/components/luanda-map-picker").then((m) => m.LuandaMapPicker),
+  { ssr: false }
+);
 
 const ZONE_NAMES = Object.keys(LUANDA_ZONE_PRESETS);
 
@@ -23,9 +29,10 @@ export function BookingPricingSimulator() {
   const [helpersCount, setHelpersCount] = useState(0);
   const [urgency, setUrgency] = useState<"normal" | "express" | "urgent">("normal");
   const [includeInsurance, setIncludeInsurance] = useState(false);
+  const [customPickup, setCustomPickup] = useState<GeoPoint | null>(null);
   const [lockedQuote, setLockedQuote] = useState<PricingQuote | null>(null);
 
-  const pickup = LUANDA_ZONE_PRESETS[pickupZone] ?? LUANDA_ZONE_PRESETS.Viana!;
+  const pickup = customPickup ?? LUANDA_ZONE_PRESETS[pickupZone] ?? LUANDA_ZONE_PRESETS.Viana!;
   const destination = LUANDA_ZONE_PRESETS[destZone] ?? LUANDA_ZONE_PRESETS.Talatona!;
   const estimatedDistanceKm = Math.max(
     2,
@@ -187,6 +194,17 @@ export function BookingPricingSimulator() {
             />
             Seguro adicional de carga (3%)
           </label>
+
+          <div className="sm:col-span-2">
+            <LuandaMapPicker
+              center={pickup}
+              heightClass="h-56"
+              onSelectPoint={(pt) => {
+                setCustomPickup(pt);
+                setLockedQuote(null);
+              }}
+            />
+          </div>
         </div>
 
         {/* Resumo discriminado */}
