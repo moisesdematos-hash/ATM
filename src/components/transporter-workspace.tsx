@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import {
+  Award,
   Brain,
   MapPin,
   MessageSquare,
@@ -12,9 +13,10 @@ import { ServiceAreaManager } from "@/components/service-area-manager";
 import { PenaltyProtectionPanel } from "@/components/penalty-protection-panel";
 import { BookingChatPanel } from "@/components/booking-chat-panel";
 import { TransporterIntelligencePanel } from "@/components/transporter-intelligence-panel";
+import { TransporterIncentivesPanel } from "@/components/transporter-incentives-panel";
 import { TransporterOnboardingPanel } from "@/components/transporter-onboarding-panel";
 
-type TransporterTab = "areas" | "protection" | "chat" | "intelligence" | "fleet";
+type TransporterTab = "areas" | "protection" | "chat" | "incentives" | "intelligence" | "fleet";
 
 const TABS: Array<{
   id: TransporterTab;
@@ -42,6 +44,13 @@ const TABS: Array<{
     description:
       "Respostas rápidas, incidentes na estrada, Telefone, WhatsApp e mediação Admin.",
     icon: MessageSquare,
+  },
+  {
+    id: "incentives",
+    label: "Incentivos",
+    description:
+      "Missões, bónus de extensão voluntária, comissão reduzida e indicação de frotas.",
+    icon: Award,
   },
   {
     id: "intelligence",
@@ -155,6 +164,7 @@ export function TransporterWorkspace() {
             title="Comunicação da Viagem (Motorista ↔ Cliente ↔ Admin)"
           />
         )}
+        {activeTab === "incentives" && <TransporterIncentivesPanel />}
         {activeTab === "intelligence" && <TransporterIntelligencePanel />}
         {activeTab === "fleet" && <TransporterOnboardingPanel />}
       </div>
