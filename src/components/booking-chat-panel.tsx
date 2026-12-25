@@ -3,10 +3,16 @@
 import { useState } from "react";
 import {
   AlertTriangle,
+  MessageCircle,
   MessageSquare,
+  Phone,
   Send,
   ShieldAlert,
 } from "lucide-react";
+import {
+  buildPhoneCallHref,
+  buildWhatsAppHref,
+} from "@/modules/messaging/contacts";
 import {
   CLIENT_QUICK_REPLIES,
   createBookingMessage,
@@ -21,6 +27,8 @@ interface BookingChatPanelProps {
   role: ChatParticipantRole;
   bookingCode?: string;
   title?: string;
+  counterpartyPhone?: string;
+  isContactUnlocked?: boolean;
 }
 
 const INITIAL_MESSAGES: BookingMessage[] = [
@@ -58,10 +66,19 @@ export function BookingChatPanel({
   role,
   bookingCode = "CAO-2026-0420",
   title = "Comunicação do Pedido (Cliente ↔ Motorista ↔ Admin)",
+  counterpartyPhone = "+244 923 456 789",
+  isContactUnlocked = true,
 }: BookingChatPanelProps) {
   const [messages, setMessages] = useState<BookingMessage[]>(INITIAL_MESSAGES);
   const [draft, setDraft] = useState("");
   const [escalated, setEscalated] = useState(false);
+
+  const phoneHref = buildPhoneCallHref(counterpartyPhone);
+  const whatsappHref = buildWhatsAppHref({
+    rawPhone: counterpartyPhone,
+    bookingCode,
+    senderLabel: ROLE_DISPLAY[role].badge,
+  });
 
   const quickReplies =
     role === "transporter"
@@ -110,7 +127,39 @@ export function BookingChatPanel({
             auditável • Contacto pessoal protegido fora da viagem.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {isContactUnlocked && (
+            <>
+              <a
+                href={phoneHref}
+                onClick={() =>
+                  pushMessage(
+                    "Tentativa de chamada telefónica directa iniciada pelo canal do pedido.",
+                    "system"
+                  )
+                }
+                className="inline-flex items-center gap-1 rounded-lg border border-sky-300 bg-sky-50 px-2.5 py-1.5 text-[11px] font-semibold text-sky-800 transition hover:bg-sky-100 dark:border-sky-600/50 dark:bg-sky-950/40 dark:text-sky-300 dark:hover:bg-sky-900/50"
+              >
+                <Phone className="h-3.5 w-3.5" />
+                Ligar
+              </a>
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() =>
+                  pushMessage(
+                    "Contacto via WhatsApp aberto com referência automática do pedido.",
+                    "system"
+                  )
+                }
+                className="inline-flex items-center gap-1 rounded-lg border border-emerald-400/60 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-600/50 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-900/50"
+              >
+                <MessageCircle className="h-3.5 w-3.5" />
+                WhatsApp
+              </a>
+            </>
+          )}
           {escalated && (
             <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-semibold text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
               <ShieldAlert className="h-3.5 w-3.5" />
@@ -216,6 +265,11 @@ export function BookingChatPanel({
           Enviar
         </button>
       </form>
+      {/* Aviso de protecção */}
+      <p className="mt-2.5 text-[11px] text-slate-500 dark:text-slate-400">
+        Para sua protecção e prova de entrega, registe acordos importantes,
+        incidentes e comprovativos (POD) dentro da plataforma.
+      </p>
     </section>
   );
 }
