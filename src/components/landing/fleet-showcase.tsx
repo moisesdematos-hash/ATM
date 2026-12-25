@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import {
   getCategoriesByGroup,
+  VEHICLE_GROUP_IMAGES,
   VEHICLE_GROUPS,
   VEHICLE_GROUP_LABELS,
   type VehicleGroup,
@@ -47,6 +48,19 @@ export function FleetShowcase() {
             </button>
           );
         })}
+      </div>
+
+      {/* Destaque fotográfico realista do grupo seleccionado */}
+      <div className="mt-5 overflow-hidden rounded-2xl border border-[var(--ed-border)] bg-[var(--ed-surface)]">
+        <div className="relative aspect-[21/9] w-full overflow-hidden">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={VEHICLE_GROUP_IMAGES[activeGroup]}
+            alt={VEHICLE_GROUP_LABELS[activeGroup]}
+            loading="lazy"
+            className="h-full w-full object-cover"
+          />
+        </div>
       </div>
 
       {/* Lista editorial estruturada */}

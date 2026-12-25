@@ -14,6 +14,13 @@ export const VEHICLE_GROUP_LABELS: Record<VehicleGroup, string> = {
   commercial_transport: "Transporte comercial",
 };
 
+export const VEHICLE_GROUP_IMAGES: Record<VehicleGroup, string> = {
+  container_transport: "/images/vehicles/container-transport.jpg",
+  lifting_equipment: "/images/vehicles/lifting-equipment.jpg",
+  specialized_transport: "/images/vehicles/specialized-transport.jpg",
+  commercial_transport: "/images/vehicles/commercial-transport.jpg",
+};
+
 export interface VehicleCategory {
   slug: string;
   name: string;
