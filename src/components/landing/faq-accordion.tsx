@@ -1,0 +1,67 @@
+"use client";
+
+import { useState } from "react";
+import { Plus } from "lucide-react";
+
+const FAQ_ITEMS = [
+  {
+    q: "Um transportador é penalizado se recusar um pedido fora da sua área?",
+    a: "Não. O Service Area Manager valida recolha, pontos intermédios e destino antes do envio. Recusas ou ausências de resposta em pedidos incompatíveis ficam automaticamente isentas pelo Penalty Protection Engine, sem afectar a classificação.",
+  },
+  {
+    q: "Posso aceitar uma viagem fora da minha área habitual sem alterar a minha cobertura?",
+    a: "Sim. A plataforma apresenta uma opção de extensão voluntária pontual com distância, tempo estimado, preço e custo estimado de deslocação. A aceitação exige confirmação explícita e nunca modifica automaticamente As Minhas Áreas de Serviço.",
+  },
+  {
+    q: "Como funcionam os pedidos multidestino?",
+    a: "Num único pedido define uma origem (por exemplo, Armazém em Viana) e vários destinos com destinatário, carga, janela de entrega e instruções próprias. Cada paragem exige comprovativo individual (POD por OTP, assinatura, fotografia e GPS).",
+  },
+  {
+    q: "O preço pode ser alterado depois de confirmar o transporte?",
+    a: "Não. O Smart Pricing Engine apresenta a discriminação completa em Kwanzas (AOA) antes da confirmação. Após aprovado pelo cliente, o valor fica bloqueado contra alterações unilaterais.",
+  },
+  {
+    q: "Que tipos de veículos e equipamentos estão disponíveis?",
+    a: "O catálogo inclui 18 categorias em 4 grupos: transporte de contentores (20 pés, 40 pés, SIDELIFTER), equipamentos de elevação (MUNCK, MUNCK dois braços, MARLIFT, plataforma elevatória, grua), transporte especializado (LOWBED, pronto-socorro, basculante, frigorífico, cisterna) e transporte comercial.",
+  },
+  {
+    q: "A plataforma funciona como aplicação instalável no telemóvel?",
+    a: "Sim. O CargaAO é um PWA optimizado para dispositivos móveis e conectividade irregular, com suporte a instalação no ecrã inicial e modo offline para leitura de contingência.",
+  },
+] as const;
+
+export function FaqAccordion() {
+  const [openIndex, setOpenIndex] = useState<number | null>(0);
+
+  return (
+    <div className="divide-y divide-[#1E242D] border-y border-[#1E242D]">
+      {FAQ_ITEMS.map((item, idx) => {
+        const isOpen = openIndex === idx;
+        return (
+          <div key={item.q}>
+            <button
+              type="button"
+              aria-expanded={isOpen}
+              onClick={() => setOpenIndex(isOpen ? null : idx)}
+              className="flex w-full items-center justify-between gap-4 py-5 text-left transition hover:text-[#EA580C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+            >
+              <span className="font-display text-base font-medium text-[#F4F1EA]">
+                {item.q}
+              </span>
+              <Plus
+                className={`h-4 w-4 shrink-0 text-[#EA580C] transition-transform duration-200 ${
+                  isOpen ? "rotate-45" : ""
+                }`}
+              />
+            </button>
+            {isOpen && (
+              <div className="pb-5 pr-8 text-sm leading-relaxed text-[#9AA4B2]">
+                {item.a}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
