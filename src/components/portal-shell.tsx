@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, ShieldCheck, Truck } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 interface PortalShellProps {
   title: string;
@@ -17,7 +18,7 @@ export function PortalShell({
   children,
 }: PortalShellProps) {
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
       <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
@@ -32,21 +33,24 @@ export function PortalShell({
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-600 text-white">
                 <Truck className="h-4 w-4" />
               </div>
-              <span className="font-bold tracking-tight">CargaAO</span>
+              <span className="font-display font-bold tracking-tight">CargaAO</span>
             </div>
           </div>
-          <span
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${accentClass}`}
-          >
-            <ShieldCheck className="h-3.5 w-3.5" />
-            {badge}
-          </span>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${accentClass}`}
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              {badge}
+            </span>
+          </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <div className="mb-8">
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+          <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
             {title}
           </h1>
           <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400 sm:text-base">

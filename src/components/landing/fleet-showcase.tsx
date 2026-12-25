@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -21,7 +21,7 @@ export function FleetShowcase() {
       <div
         role="tablist"
         aria-label="Grupos de veículos e equipamentos"
-        className="flex gap-1 overflow-x-auto border-b border-[#1E242D]"
+        className="flex gap-1 overflow-x-auto border-b border-[var(--ed-border)]"
       >
         {VEHICLE_GROUPS.map((group) => {
           const isActive = activeGroup === group;
@@ -34,11 +34,11 @@ export function FleetShowcase() {
               aria-selected={isActive}
               onClick={() => setActiveGroup(group)}
               className={`relative shrink-0 px-4 py-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
-                isActive ? "text-[#F4F1EA]" : "text-[#9AA4B2] hover:text-[#F4F1EA]"
+                isActive ? "text-[var(--ed-ink)]" : "text-[var(--ed-muted)] hover:text-[var(--ed-ink)]"
               }`}
             >
               {VEHICLE_GROUP_LABELS[group]}
-              <span className="ml-2 font-mono text-[11px] text-[#9AA4B2]">
+              <span className="ml-2 font-mono text-[11px] text-[var(--ed-muted)]">
                 {count}
               </span>
               {isActive && (
@@ -50,42 +50,42 @@ export function FleetShowcase() {
       </div>
 
       {/* Lista editorial estruturada */}
-      <div className="divide-y divide-[#1E242D] border-b border-[#1E242D]">
+      <div className="divide-y divide-[var(--ed-border)] border-b border-[var(--ed-border)]">
         {categories.map((cat) => (
           <div
             key={cat.slug}
-            className="grid gap-3 py-5 transition hover:bg-[#11151B]/70 sm:grid-cols-12 sm:items-center sm:px-3"
+            className="grid gap-3 py-5 transition hover:bg-[var(--ed-surface)]/70 sm:grid-cols-12 sm:items-center sm:px-3"
           >
             <div className="sm:col-span-5">
-              <h3 className="font-display text-base font-semibold text-[#F4F1EA]">
+              <h3 className="font-display text-base font-semibold text-[var(--ed-ink)]">
                 {cat.name}
               </h3>
-              <p className="mt-1 text-xs leading-relaxed text-[#9AA4B2]">
+              <p className="mt-1 text-xs leading-relaxed text-[var(--ed-muted)]">
                 {cat.description}
               </p>
             </div>
             <div className="grid grid-cols-3 gap-3 font-mono text-xs sm:col-span-5">
               <div>
-                <p className="text-[10px] uppercase tracking-wider text-[#9AA4B2]">
+                <p className="text-[10px] uppercase tracking-wider text-[var(--ed-muted)]">
                   Base ref.
                 </p>
-                <p className="mt-0.5 font-semibold text-[#F4F1EA]">
+                <p className="mt-0.5 font-semibold text-[var(--ed-ink)]">
                   {formatAOA(cat.basePriceAoa)}
                 </p>
               </div>
               <div>
-                <p className="text-[10px] uppercase tracking-wider text-[#9AA4B2]">
+                <p className="text-[10px] uppercase tracking-wider text-[var(--ed-muted)]">
                   Por km
                 </p>
-                <p className="mt-0.5 text-[#F4F1EA]">
+                <p className="mt-0.5 text-[var(--ed-ink)]">
                   {formatAOA(cat.pricePerKmAoa)}
                 </p>
               </div>
               <div>
-                <p className="text-[10px] uppercase tracking-wider text-[#9AA4B2]">
+                <p className="text-[10px] uppercase tracking-wider text-[var(--ed-muted)]">
                   Capacidade
                 </p>
-                <p className="mt-0.5 text-[#F4F1EA]">
+                <p className="mt-0.5 text-[var(--ed-ink)]">
                   {(cat.minCapacityKg / 1000).toFixed(1)}–
                   {(cat.maxCapacityKg / 1000).toFixed(0)} t
                 </p>

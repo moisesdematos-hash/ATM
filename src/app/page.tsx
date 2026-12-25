@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -18,6 +18,7 @@ import { BOOKING_STATUSES } from "@/shared/domain/booking-lifecycle";
 import { LuandaCorridorVisual } from "@/components/landing/luanda-corridor-visual";
 import { FleetShowcase } from "@/components/landing/fleet-showcase";
 import { FaqAccordion } from "@/components/landing/faq-accordion";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const PORTALS = [
   {
@@ -113,9 +114,9 @@ const MULTI_STOP_DEMO = [
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-[#090B0E] text-[#F4F1EA]">
+    <div className="min-h-screen bg-[var(--ed-bg)] text-[var(--ed-ink)]">
       {/* 1. HEADER STICKY MINIMALISTA */}
-      <header className="sticky top-0 z-40 border-b border-[#1E242D]/80 bg-[#090B0E]/90 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-[var(--ed-border)]/80 bg-[var(--ed-bg)]/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
           <Link
             href="/"
@@ -128,7 +129,7 @@ export default function HomePage() {
               <span className="font-display text-base font-bold tracking-tight">
                 {APP_CONFIG.name}
               </span>
-              <span className="ml-2 hidden font-mono text-[10px] uppercase tracking-[0.14em] text-[#9AA4B2] sm:inline">
+              <span className="ml-2 hidden font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--ed-muted)] sm:inline">
                 Luanda · AO
               </span>
             </div>
@@ -136,29 +137,30 @@ export default function HomePage() {
 
           <nav
             aria-label="Navegação principal"
-            className="hidden items-center gap-7 text-xs font-medium text-[#9AA4B2] md:flex"
+            className="hidden items-center gap-7 text-xs font-medium text-[var(--ed-muted)] md:flex"
           >
-            <a href="#solucao" className="transition hover:text-[#F4F1EA]">
+            <a href="#solucao" className="transition hover:text-[var(--ed-ink)]">
               Solução
             </a>
-            <a href="#frota" className="transition hover:text-[#F4F1EA]">
+            <a href="#frota" className="transition hover:text-[var(--ed-ink)]">
               Frota
             </a>
-            <a href="#multidestino" className="transition hover:text-[#F4F1EA]">
+            <a href="#multidestino" className="transition hover:text-[var(--ed-ink)]">
               Multidestino
             </a>
-            <a href="#portais" className="transition hover:text-[#F4F1EA]">
+            <a href="#portais" className="transition hover:text-[var(--ed-ink)]">
               Portais
             </a>
-            <a href="#faq" className="transition hover:text-[#F4F1EA]">
+            <a href="#faq" className="transition hover:text-[var(--ed-ink)]">
               FAQ
             </a>
           </nav>
 
           <div className="flex items-center gap-2.5">
+            <ThemeToggle />
             <Link
               href="/login"
-              className="rounded-lg px-3 py-2 text-xs font-medium text-[#9AA4B2] transition hover:text-[#F4F1EA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+              className="rounded-lg px-3 py-2 text-xs font-medium text-[var(--ed-muted)] transition hover:text-[var(--ed-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
             >
               Entrar
             </Link>
@@ -175,7 +177,7 @@ export default function HomePage() {
 
       <main id="conteudo-principal">
         {/* 2. HERO ASSIMÉTRICO DE ALTO IMPACTO */}
-        <section className="editorial-grid relative border-b border-[#1E242D]">
+        <section className="editorial-grid relative border-b border-[var(--ed-border)]">
           <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:py-24">
             <div className="lg:col-span-7">
               <p className="animate-fade-up inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-[#EA580C]">
@@ -183,7 +185,7 @@ export default function HomePage() {
                 Logística de Cargas &amp; Equipamentos · Angola
               </p>
 
-              <h1 className="animate-fade-up-delay-1 mt-5 font-display text-4xl font-bold leading-[1.06] tracking-tight text-[#F4F1EA] sm:text-5xl lg:text-6xl">
+              <h1 className="animate-fade-up-delay-1 mt-5 font-display text-4xl font-bold leading-[1.06] tracking-tight text-[var(--ed-ink)] sm:text-5xl lg:text-6xl">
                 Carga certa.
                 <br />
                 Rota justa.
@@ -191,7 +193,7 @@ export default function HomePage() {
                 <span className="text-[#EA580C]">Preço em Kwanzas.</span>
               </h1>
 
-              <p className="animate-fade-up-delay-2 mt-6 max-w-xl text-base leading-relaxed text-[#9AA4B2] sm:text-lg">
+              <p className="animate-fade-up-delay-2 mt-6 max-w-xl text-base leading-relaxed text-[var(--ed-muted)] sm:text-lg">
                 Conectamos mercadorias, contentores e equipamentos pesados em
                 Luanda com cobertura geográfica declarada, protecção contra
                 penalizações indevidas e entregas multidestino com comprovativo
@@ -208,41 +210,41 @@ export default function HomePage() {
                 </Link>
                 <Link
                   href="/transportador"
-                  className="inline-flex items-center gap-2 rounded-xl border border-[#2D3644] bg-[#11151B] px-6 py-3.5 text-sm font-semibold text-[#F4F1EA] transition hover:border-[#EA580C]/60 hover:bg-[#161B23] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                  className="inline-flex items-center gap-2 rounded-xl border border-[var(--ed-border-strong)] bg-[var(--ed-surface)] px-6 py-3.5 text-sm font-semibold text-[var(--ed-ink)] transition hover:border-[#EA580C]/60 hover:bg-[var(--ed-surface-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
                 >
                   Sou transportador
-                  <ArrowUpRight className="h-4 w-4 text-[#9AA4B2]" />
+                  <ArrowUpRight className="h-4 w-4 text-[var(--ed-muted)]" />
                 </Link>
               </div>
 
               {/* Indicadores estritamente factuais da plataforma */}
-              <dl className="mt-10 grid max-w-xl grid-cols-2 gap-6 border-t border-[#1E242D] pt-6 sm:grid-cols-4">
+              <dl className="mt-10 grid max-w-xl grid-cols-2 gap-6 border-t border-[var(--ed-border)] pt-6 sm:grid-cols-4">
                 <div>
-                  <dt className="font-mono text-[10px] uppercase tracking-wider text-[#9AA4B2]">
+                  <dt className="font-mono text-[10px] uppercase tracking-wider text-[var(--ed-muted)]">
                     Categorias
                   </dt>
-                  <dd className="mt-1 font-display text-2xl font-bold text-[#F4F1EA]">
+                  <dd className="mt-1 font-display text-2xl font-bold text-[var(--ed-ink)]">
                     {VEHICLE_CATALOG.length}
                   </dd>
                 </div>
                 <div>
-                  <dt className="font-mono text-[10px] uppercase tracking-wider text-[#9AA4B2]">
+                  <dt className="font-mono text-[10px] uppercase tracking-wider text-[var(--ed-muted)]">
                     Módulos
                   </dt>
-                  <dd className="mt-1 font-display text-2xl font-bold text-[#F4F1EA]">
+                  <dd className="mt-1 font-display text-2xl font-bold text-[var(--ed-ink)]">
                     {PLATFORM_MODULES.length}
                   </dd>
                 </div>
                 <div>
-                  <dt className="font-mono text-[10px] uppercase tracking-wider text-[#9AA4B2]">
+                  <dt className="font-mono text-[10px] uppercase tracking-wider text-[var(--ed-muted)]">
                     Estados
                   </dt>
-                  <dd className="mt-1 font-display text-2xl font-bold text-[#F4F1EA]">
+                  <dd className="mt-1 font-display text-2xl font-bold text-[var(--ed-ink)]">
                     {BOOKING_STATUSES.length}
                   </dd>
                 </div>
                 <div>
-                  <dt className="font-mono text-[10px] uppercase tracking-wider text-[#9AA4B2]">
+                  <dt className="font-mono text-[10px] uppercase tracking-wider text-[var(--ed-muted)]">
                     Moeda
                   </dt>
                   <dd className="mt-1 font-display text-2xl font-bold text-[#EA580C]">
@@ -261,11 +263,11 @@ export default function HomePage() {
         {/* 3. FAIXA DE COBERTURA E CONTEXTO OPERACIONAL */}
         <section
           aria-label="Zonas de operação iniciais"
-          className="border-b border-[#1E242D] bg-[#11151B]/60"
+          className="border-b border-[var(--ed-border)] bg-[var(--ed-surface)]/60"
         >
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 font-mono text-[11px] uppercase tracking-[0.14em] text-[#9AA4B2] sm:px-6 lg:px-8">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--ed-muted)] sm:px-6 lg:px-8">
             <span>Lançamento operacional: Luanda</span>
-            <span className="text-[#F4F1EA]">
+            <span className="text-[var(--ed-ink)]">
               Porto · Viana · Talatona · Benfica · Kilamba · Cacuaco · Cazenga
             </span>
             <span>Fuso: {APP_CONFIG.timezone}</span>
@@ -286,24 +288,24 @@ export default function HomePage() {
             </h2>
           </div>
 
-          <div className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-[#1E242D] bg-[#1E242D] md:grid-cols-3">
+          <div className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-[var(--ed-border)] bg-[var(--ed-border)] md:grid-cols-3">
             {PILLARS.map((pillar) => {
               const Icon = pillar.icon;
               return (
                 <article
                   key={pillar.number}
-                  className="bg-[#090B0E] p-7 transition hover:bg-[#11151B]"
+                  className="bg-[var(--ed-bg)] p-7 transition hover:bg-[var(--ed-surface)]"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-xs text-[#9AA4B2]">
+                    <span className="font-mono text-xs text-[var(--ed-muted)]">
                       {pillar.number}
                     </span>
                     <Icon className="h-5 w-5 text-[#EA580C]" />
                   </div>
-                  <h3 className="mt-6 font-display text-xl font-semibold text-[#F4F1EA]">
+                  <h3 className="mt-6 font-display text-xl font-semibold text-[var(--ed-ink)]">
                     {pillar.title}
                   </h3>
-                  <p className="mt-3 text-sm leading-relaxed text-[#9AA4B2]">
+                  <p className="mt-3 text-sm leading-relaxed text-[var(--ed-muted)]">
                     {pillar.description}
                   </p>
                 </article>
@@ -313,7 +315,7 @@ export default function HomePage() {
         </section>
 
         {/* 5. COMO FUNCIONA */}
-        <section className="border-y border-[#1E242D] bg-[#11151B]/50">
+        <section className="border-y border-[var(--ed-border)] bg-[var(--ed-surface)]/50">
           <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
             <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#EA580C]">
               Como funciona
@@ -324,14 +326,14 @@ export default function HomePage() {
 
             <div className="mt-12 grid gap-8 md:grid-cols-3">
               {STEPS.map((item) => (
-                <div key={item.step} className="border-t border-[#2D3644] pt-5">
+                <div key={item.step} className="border-t border-[var(--ed-border-strong)] pt-5">
                   <span className="font-mono text-xs font-semibold text-[#EA580C]">
                     PASSO {item.step}
                   </span>
-                  <h3 className="mt-3 font-display text-lg font-semibold text-[#F4F1EA]">
+                  <h3 className="mt-3 font-display text-lg font-semibold text-[var(--ed-ink)]">
                     {item.title}
                   </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#9AA4B2]">
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--ed-muted)]">
                     {item.description}
                   </p>
                 </div>
@@ -353,7 +355,7 @@ export default function HomePage() {
               <h2 className="mt-3 font-display text-3xl font-bold tracking-tight sm:text-4xl">
                 18 categorias de veículos e equipamentos
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-[#9AA4B2]">
+              <p className="mt-3 text-sm leading-relaxed text-[var(--ed-muted)]">
                 Valores de referência em Kwanzas (AOA) sincronizados com a base
                 de dados operacional da plataforma.
               </p>
@@ -375,7 +377,7 @@ export default function HomePage() {
         {/* 7. DEMONSTRAÇÃO MULTIDESTINO */}
         <section
           id="multidestino"
-          className="border-y border-[#1E242D] bg-[#11151B]/50"
+          className="border-y border-[var(--ed-border)] bg-[var(--ed-surface)]/50"
         >
           <div className="mx-auto grid max-w-7xl items-start gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-12 lg:px-8">
             <div className="lg:col-span-5">
@@ -385,13 +387,13 @@ export default function HomePage() {
               <h2 className="mt-3 font-display text-3xl font-bold tracking-tight sm:text-4xl">
                 Um único pedido. Vários destinos controlados.
               </h2>
-              <p className="mt-4 text-sm leading-relaxed text-[#9AA4B2]">
+              <p className="mt-4 text-sm leading-relaxed text-[var(--ed-muted)]">
                 Ideal para distribuição comercial, armazéns e abastecimento de
                 lojas. Adicione, remova ou reordene paragens com cálculo de rota
                 pelo Route Optimizer — que nunca altera os destinos sem
                 autorização do cliente.
               </p>
-              <ul className="mt-6 space-y-2.5 text-sm text-[#F4F1EA]">
+              <ul className="mt-6 space-y-2.5 text-sm text-[var(--ed-ink)]">
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 text-emerald-400" />
                   Comprovativo individual por destino (OTP, assinatura, foto, GPS)
@@ -407,7 +409,7 @@ export default function HomePage() {
               </ul>
               <Link
                 href="/cliente"
-                className="mt-8 inline-flex items-center gap-2 rounded-xl border border-[#2D3644] bg-[#090B0E] px-5 py-3 text-xs font-semibold text-[#F4F1EA] transition hover:border-[#EA580C]/60"
+                className="mt-8 inline-flex items-center gap-2 rounded-xl border border-[var(--ed-border-strong)] bg-[var(--ed-bg)] px-5 py-3 text-xs font-semibold text-[var(--ed-ink)] transition hover:border-[#EA580C]/60"
               >
                 Testar pedido multidestino
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -415,7 +417,7 @@ export default function HomePage() {
             </div>
 
             <div className="lg:col-span-7">
-              <div className="divide-y divide-[#1E242D] overflow-hidden rounded-2xl border border-[#1E242D] bg-[#090B0E]">
+              <div className="divide-y divide-[var(--ed-border)] overflow-hidden rounded-2xl border border-[var(--ed-border)] bg-[var(--ed-bg)]">
                 {MULTI_STOP_DEMO.map((row) => (
                   <div
                     key={row.stop}
@@ -426,13 +428,13 @@ export default function HomePage() {
                         {row.stop}
                       </span>
                       <div>
-                        <p className="font-display text-sm font-semibold text-[#F4F1EA]">
+                        <p className="font-display text-sm font-semibold text-[var(--ed-ink)]">
                           {row.zone}
                         </p>
-                        <p className="text-xs text-[#9AA4B2]">{row.note}</p>
+                        <p className="text-xs text-[var(--ed-muted)]">{row.note}</p>
                       </div>
                     </div>
-                    <span className="rounded-full border border-[#1E242D] bg-[#11151B] px-2.5 py-1 font-mono text-[10px] text-[#9AA4B2]">
+                    <span className="rounded-full border border-[var(--ed-border)] bg-[var(--ed-surface)] px-2.5 py-1 font-mono text-[10px] text-[var(--ed-muted)]">
                       {row.state}
                     </span>
                   </div>
@@ -463,23 +465,23 @@ export default function HomePage() {
                 <Link
                   key={portal.href}
                   href={portal.href}
-                  className="group flex flex-col justify-between rounded-2xl border border-[#1E242D] bg-[#11151B]/70 p-7 transition hover:border-[#EA580C]/60 hover:bg-[#11151B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                  className="group flex flex-col justify-between rounded-2xl border border-[var(--ed-border)] bg-[var(--ed-surface)]/70 p-7 transition hover:border-[#EA580C]/60 hover:bg-[var(--ed-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
                 >
                   <div>
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs text-[#9AA4B2]">
+                      <span className="font-mono text-xs text-[var(--ed-muted)]">
                         {portal.code} · {portal.audience}
                       </span>
                       <Icon className="h-5 w-5 text-[#EA580C]" />
                     </div>
-                    <h3 className="mt-5 font-display text-xl font-semibold text-[#F4F1EA] transition group-hover:text-[#EA580C]">
+                    <h3 className="mt-5 font-display text-xl font-semibold text-[var(--ed-ink)] transition group-hover:text-[#EA580C]">
                       {portal.title}
                     </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-[#9AA4B2]">
+                    <p className="mt-2 text-sm leading-relaxed text-[var(--ed-muted)]">
                       {portal.description}
                     </p>
                   </div>
-                  <div className="mt-6 inline-flex items-center gap-1.5 text-xs font-semibold text-[#F4F1EA] group-hover:text-[#EA580C]">
+                  <div className="mt-6 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ed-ink)] group-hover:text-[#EA580C]">
                     Abrir portal
                     <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                   </div>
@@ -492,7 +494,7 @@ export default function HomePage() {
         {/* 9. FAQ */}
         <section
           id="faq"
-          className="border-t border-[#1E242D] bg-[#11151B]/40"
+          className="border-t border-[var(--ed-border)] bg-[var(--ed-surface)]/40"
         >
           <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-12 lg:px-8">
             <div className="lg:col-span-4">
@@ -502,7 +504,7 @@ export default function HomePage() {
               <h2 className="mt-3 font-display text-3xl font-bold tracking-tight">
                 Regras claras antes da primeira viagem
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-[#9AA4B2]">
+              <p className="mt-3 text-sm leading-relaxed text-[var(--ed-muted)]">
                 Todas as decisões críticas de cobertura, preço e penalização são
                 determinísticas, explicáveis e auditáveis.
               </p>
@@ -514,9 +516,9 @@ export default function HomePage() {
         </section>
 
         {/* 10. CTA FINAL */}
-        <section className="border-t border-[#1E242D]">
+        <section className="border-t border-[var(--ed-border)]">
           <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
-            <div className="rounded-2xl border border-[#EA580C]/40 bg-[#11151B] p-8 sm:p-12 lg:flex lg:items-center lg:justify-between lg:gap-10">
+            <div className="rounded-2xl border border-[#EA580C]/40 bg-[var(--ed-surface)] p-8 sm:p-12 lg:flex lg:items-center lg:justify-between lg:gap-10">
               <div className="max-w-2xl">
                 <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#EA580C]">
                   Pronto para operar em Luanda
@@ -536,7 +538,7 @@ export default function HomePage() {
                 </Link>
                 <Link
                   href="/empresa"
-                  className="inline-flex items-center gap-2 rounded-xl border border-[#2D3644] px-6 py-3.5 text-sm font-semibold text-[#F4F1EA] transition hover:border-[#EA580C]/60"
+                  className="inline-flex items-center gap-2 rounded-xl border border-[var(--ed-border-strong)] px-6 py-3.5 text-sm font-semibold text-[var(--ed-ink)] transition hover:border-[#EA580C]/60"
                 >
                   Portal empresarial
                 </Link>
@@ -547,10 +549,10 @@ export default function HomePage() {
       </main>
 
       {/* RODAPÉ ESTRUTURADO */}
-      <footer className="border-t border-[#1E242D] bg-[#090B0E]">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 text-xs text-[#9AA4B2] sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
+      <footer className="border-t border-[var(--ed-border)] bg-[var(--ed-bg)]">
+        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 text-xs text-[var(--ed-muted)] sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
           <div>
-            <div className="flex items-center gap-2 text-[#F4F1EA]">
+            <div className="flex items-center gap-2 text-[var(--ed-ink)]">
               <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#EA580C] text-white">
                 <Truck className="h-3.5 w-3.5" />
               </div>
@@ -564,29 +566,29 @@ export default function HomePage() {
             </p>
           </div>
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#F4F1EA]">
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--ed-ink)]">
               Plataforma
             </p>
             <ul className="mt-3 space-y-2">
-              <li><Link href="/cliente" className="hover:text-[#F4F1EA]">Aplicação do Cliente</Link></li>
-              <li><Link href="/transportador" className="hover:text-[#F4F1EA]">Aplicação do Transportador</Link></li>
-              <li><Link href="/empresa" className="hover:text-[#F4F1EA]">Portal Empresarial</Link></li>
-              <li><Link href="/admin" className="hover:text-[#F4F1EA]">Consola Administrativa</Link></li>
+              <li><Link href="/cliente" className="hover:text-[var(--ed-ink)]">Aplicação do Cliente</Link></li>
+              <li><Link href="/transportador" className="hover:text-[var(--ed-ink)]">Aplicação do Transportador</Link></li>
+              <li><Link href="/empresa" className="hover:text-[var(--ed-ink)]">Portal Empresarial</Link></li>
+              <li><Link href="/admin" className="hover:text-[var(--ed-ink)]">Consola Administrativa</Link></li>
             </ul>
           </div>
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#F4F1EA]">
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--ed-ink)]">
               Módulos Chave
             </p>
             <ul className="mt-3 space-y-2">
-              <li><a href="#solucao" className="hover:text-[#F4F1EA]">Service Area Manager</a></li>
-              <li><a href="#solucao" className="hover:text-[#F4F1EA]">Penalty Protection Engine</a></li>
-              <li><a href="#multidestino" className="hover:text-[#F4F1EA]">Multi-Stop Delivery</a></li>
-              <li><a href="#frota" className="hover:text-[#F4F1EA]">Catálogo de Frota (18)</a></li>
+              <li><a href="#solucao" className="hover:text-[var(--ed-ink)]">Service Area Manager</a></li>
+              <li><a href="#solucao" className="hover:text-[var(--ed-ink)]">Penalty Protection Engine</a></li>
+              <li><a href="#multidestino" className="hover:text-[var(--ed-ink)]">Multi-Stop Delivery</a></li>
+              <li><a href="#frota" className="hover:text-[var(--ed-ink)]">Catálogo de Frota (18)</a></li>
             </ul>
           </div>
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#F4F1EA]">
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--ed-ink)]">
               Região &amp; Moeda
             </p>
             <ul className="mt-3 space-y-2 font-mono text-[11px]">
@@ -597,7 +599,7 @@ export default function HomePage() {
             </ul>
           </div>
         </div>
-        <div className="border-t border-[#1E242D] px-4 py-5 text-center text-[11px] text-[#9AA4B2]">
+        <div className="border-t border-[var(--ed-border)] px-4 py-5 text-center text-[11px] text-[var(--ed-muted)]">
           © {new Date().getFullYear()} {APP_CONFIG.name} — Transporte de Cargas Angola.
         </div>
       </footer>

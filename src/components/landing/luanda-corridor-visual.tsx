@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { CheckCircle2, MapPin, ShieldCheck } from "lucide-react";
@@ -82,17 +82,17 @@ export function LuandaCorridorVisual() {
   const active = NODES.find((n) => n.id === selectedId) ?? NODES[2]!;
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-[#1E242D] bg-[#11151B] p-5 sm:p-6">
-      <div className="flex items-center justify-between border-b border-[#1E242D] pb-4">
+    <div className="relative overflow-hidden rounded-2xl border border-[var(--ed-border)] bg-[var(--ed-surface)] p-5 sm:p-6">
+      <div className="flex items-center justify-between border-b border-[var(--ed-border)] pb-4">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#9AA4B2]">
+          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--ed-muted)]">
             Corredor Operacional • Luanda
           </p>
-          <p className="mt-1 font-display text-sm font-semibold text-[#F4F1EA]">
+          <p className="mt-1 font-display text-sm font-semibold text-[var(--ed-ink)]">
             Validação geográfica de rota completa
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[10px] font-medium text-emerald-300">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
           Africa/Luanda
         </span>
@@ -107,7 +107,7 @@ export function LuandaCorridorVisual() {
           aria-label="Diagrama interactivo dos corredores operacionais de Luanda"
         >
           {/* Malha de referência subtil */}
-          <g stroke="#1E242D" strokeWidth="1" opacity="0.6">
+          <g stroke="var(--ed-border)" strokeWidth="1" opacity="0.6">
             <line x1="0" y1="85" x2="400" y2="85" />
             <line x1="0" y1="170" x2="400" y2="170" />
             <line x1="0" y1="255" x2="400" y2="255" />
@@ -127,7 +127,7 @@ export function LuandaCorridorVisual() {
           />
 
           {/* Ligações de corredor */}
-          <g fill="none" stroke="#2D3644" strokeWidth="2">
+          <g fill="none" stroke="var(--ed-border-strong)" strokeWidth="2">
             <path d="M112 92 L316 162" />
             <path d="M316 162 L278 66" />
           </g>
@@ -171,15 +171,15 @@ export function LuandaCorridorVisual() {
                 )}
                 <circle
                   r={isHub ? "8" : "6.5"}
-                  fill={isSelected ? "#EA580C" : "#11151B"}
-                  stroke={isHub || isSelected ? "#EA580C" : "#9AA4B2"}
+                  fill={isSelected ? "#EA580C" : "var(--ed-surface)"}
+                  stroke={isHub || isSelected ? "#EA580C" : "var(--ed-muted)"}
                   strokeWidth="2"
                 />
                 <text
                   x={node.x > 260 ? -12 : 12}
                   y={node.y > 270 ? 22 : 4}
                   textAnchor={node.x > 260 ? "end" : "start"}
-                  fill={isSelected ? "#F4F1EA" : "#9AA4B2"}
+                  fill={isSelected ? "var(--ed-ink)" : "var(--ed-muted)"}
                   fontSize="11"
                   fontWeight={isSelected ? "600" : "500"}
                   className="select-none font-sans"
@@ -193,26 +193,26 @@ export function LuandaCorridorVisual() {
       </div>
 
       {/* Painel do nó seleccionado */}
-      <div className="mt-4 rounded-xl border border-[#1E242D] bg-[#090B0E] p-4">
+      <div className="mt-4 rounded-xl border border-[var(--ed-border)] bg-[var(--ed-bg)] p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <MapPin className="h-4 w-4 text-[#EA580C]" />
             <span className="font-mono text-[11px] uppercase tracking-wider text-[#EA580C]">
               {active.order}
             </span>
-            <h3 className="font-display text-sm font-semibold text-[#F4F1EA]">
+            <h3 className="font-display text-sm font-semibold text-[var(--ed-ink)]">
               {active.name}
             </h3>
           </div>
-          <span className="inline-flex items-center gap-1 font-mono text-[10px] text-emerald-400">
+          <span className="inline-flex items-center gap-1 font-mono text-[10px] text-emerald-700 dark:text-emerald-400">
             <CheckCircle2 className="h-3 w-3" />
             {active.status}
           </span>
         </div>
-        <p className="mt-1.5 text-xs leading-relaxed text-[#9AA4B2]">
+        <p className="mt-1.5 text-xs leading-relaxed text-[var(--ed-muted)]">
           {active.detail}
         </p>
-        <div className="mt-3 flex items-center gap-1.5 border-t border-[#1E242D] pt-2.5 text-[11px] text-[#9AA4B2]">
+        <div className="mt-3 flex items-center gap-1.5 border-t border-[var(--ed-border)] pt-2.5 text-[11px] text-[var(--ed-muted)]">
           <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
           Recusa fora da área declarada nunca gera penalização.
         </div>

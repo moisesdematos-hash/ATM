@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { Plus } from "lucide-react";
@@ -34,7 +34,7 @@ export function FaqAccordion() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
-    <div className="divide-y divide-[#1E242D] border-y border-[#1E242D]">
+    <div className="divide-y divide-[var(--ed-border)] border-y border-[var(--ed-border)]">
       {FAQ_ITEMS.map((item, idx) => {
         const isOpen = openIndex === idx;
         return (
@@ -45,7 +45,7 @@ export function FaqAccordion() {
               onClick={() => setOpenIndex(isOpen ? null : idx)}
               className="flex w-full items-center justify-between gap-4 py-5 text-left transition hover:text-[#EA580C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
             >
-              <span className="font-display text-base font-medium text-[#F4F1EA]">
+              <span className="font-display text-base font-medium text-[var(--ed-ink)]">
                 {item.q}
               </span>
               <Plus
@@ -55,7 +55,7 @@ export function FaqAccordion() {
               />
             </button>
             {isOpen && (
-              <div className="pb-5 pr-8 text-sm leading-relaxed text-[#9AA4B2]">
+              <div className="pb-5 pr-8 text-sm leading-relaxed text-[var(--ed-muted)]">
                 {item.a}
               </div>
             )}
