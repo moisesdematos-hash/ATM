@@ -8,6 +8,7 @@ import {
   FileCheck2,
   History,
   LayoutDashboard,
+  MessageSquare,
   Route,
   Scale,
   ShieldCheck,
@@ -22,12 +23,14 @@ import { calculateHybridCommission } from "@/modules/payments/engine";
 import { SUBSCRIPTION_PLANS, type SubscriptionPlanCode } from "@/modules/subscriptions/plans";
 import { assessDelayRisk, detectBookingAnomaly } from "@/modules/ai-gateway/engine";
 import { formatAOA, formatLuandaDateTime } from "@/shared/config/app";
+import { BookingChatPanel } from "@/components/booking-chat-panel";
 
 type AdminTab =
   | "overview"
   | "documents"
   | "penalties"
   | "orders"
+  | "messages"
   | "fleet"
   | "finance"
   | "audit";
@@ -79,6 +82,7 @@ const TABS: Array<{ id: AdminTab; label: string; icon: React.ComponentType<{ cla
   { id: "documents", label: "Validação Documental", icon: FileCheck2 },
   { id: "penalties", label: "Penalizações", icon: Scale },
   { id: "orders", label: "Pedidos & Rotas", icon: Route },
+  { id: "messages", label: "Comunicações", icon: MessageSquare },
   { id: "fleet", label: "Frota & Tarifas", icon: Truck },
   { id: "finance", label: "Financeiro", icon: Wallet },
   { id: "audit", label: "Auditoria & Módulos", icon: History },
@@ -464,6 +468,14 @@ export function AdminOperationsConsole() {
             </div>
           ))}
         </div>
+      )}
+
+      {/* COMUNICAÇÕES & MEDIAÇÃO */}
+      {activeTab === "messages" && (
+        <BookingChatPanel
+          role="admin"
+          title="Sala de Mediação Administrativa (3 Partes)"
+        />
       )}
 
       {/* FROTA & TARIFAS */}

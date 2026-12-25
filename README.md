@@ -33,6 +33,7 @@ Todas as migrações são idempotentes e não contêm operações destrutivas (`
 6. `supabase/migrations/0006_multi_stop_pod_rls.sql`
 7. `supabase/migrations/0007_payments_subscriptions_rls.sql`
 8. `supabase/migrations/0008_supabase_grants.sql`
+9. `supabase/migrations/0009_messaging_rls.sql`
 
 ## Comandos
 ```bash

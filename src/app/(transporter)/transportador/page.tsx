@@ -2,6 +2,7 @@ import { PortalShell } from "@/components/portal-shell";
 import { ServiceAreaManager } from "@/components/service-area-manager";
 import { PenaltyProtectionPanel } from "@/components/penalty-protection-panel";
 import { TransporterIntelligencePanel } from "@/components/transporter-intelligence-panel";
+import { BookingChatPanel } from "@/components/booking-chat-panel";
 import { TransporterOnboardingPanel } from "@/components/transporter-onboarding-panel";
 
 export default function TransporterPortalPage() {
@@ -14,6 +15,7 @@ export default function TransporterPortalPage() {
     >
       <div className="space-y-8">
         <TransporterIntelligencePanel />
+        <BookingChatPanel role="transporter" />
         <ServiceAreaManager />
         <PenaltyProtectionPanel />
         <TransporterOnboardingPanel />

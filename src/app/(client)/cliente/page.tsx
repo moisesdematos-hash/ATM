@@ -1,6 +1,7 @@
 import { PortalShell } from "@/components/portal-shell";
 import { BookingPricingSimulator } from "@/components/booking-pricing-simulator";
 import { MultiStopBuilder } from "@/components/multi-stop-builder";
+import { BookingChatPanel } from "@/components/booking-chat-panel";
 import { VehicleCatalogBrowser } from "@/components/vehicle-catalog-browser";
 
 export default function ClientPortalPage() {
@@ -13,6 +14,7 @@ export default function ClientPortalPage() {
     >
       <div className="space-y-8">
         <MultiStopBuilder />
+        <BookingChatPanel role="client" />
         <BookingPricingSimulator />
         <section className="space-y-4">
           <div>
