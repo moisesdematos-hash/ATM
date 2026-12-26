@@ -61,7 +61,7 @@ function getQuickPromptsForPath(pathname: string): string[] {
   return [
     "Que veículo recomendas para 2 contentores de 20 pés?",
     "Como é calculado o preço com engarrafamento e demanda?",
-    "Como funciona um pedido multidestino em Luanda?",
+    "Como gero recibo PDF ou repito a última entrega?",
   ];
 }
 

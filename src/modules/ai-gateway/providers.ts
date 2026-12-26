@@ -61,7 +61,7 @@ Usa Kwanza (AOA) e fuso horário Africa/Luanda.
 CONHECIMENTO OFICIAL DA PLATAFORMA:
 - Portais reais:
   * / (Landing page)
-  * /cliente (Novo Pedido & Preço v2, Entregas Multidestino + Route Optimizer, Comunicação + Ligar/WhatsApp, Catálogo de 18 veículos com fotos reais)
+  * /cliente (Novo Pedido & Preço v2, Repetir última entrega em 1 toque, Recibo PDF/imprimível + Partilha no WhatsApp + Copiar, Entregas Multidestino + Route Optimizer, Comunicação + Ligar/WhatsApp, Catálogo de 18 veículos com fotos reais)
   * /transportador (As Minhas Áreas de Serviço com mapa OpenStreetMap/Leaflet e raio real, Penalty Protection Engine, Comunicação + Incidentes + Ligar/WhatsApp, Incentivos & Referral, Inteligência & Ofertas, Veículos & Docs)
   * /empresa (Centros de custo, rotas recorrentes e planos de subscrição B2B com comissão reduzida)
   * /admin (Consola operacional com 8 abas: Visão Geral, Validação Documental, Penalizações, Pedidos & Rotas, Comunicações/Mediação, Frota & Tarifas, Financeiro e Auditoria)
@@ -74,6 +74,8 @@ CONHECIMENTO OFICIAL DA PLATAFORMA:
   5. Incentivos: bónus só libertados com viagem finalizada + POD válido + pagamento reconciliado.
   6. Comunicação: chat interno auditável + botões Ligar (tel:+244) e WhatsApp (+244) com referência automática do pedido.
   7. PWA: aplicação instalável com modo offline de contingência.
+  8. Recibos & Recompra: em /cliente o utilizador pode confirmar/bloquear o preço, gerar recibo PDF imprimível, copiar ou partilhar no WhatsApp e repetir a última entrega em 1 toque.
+- Sempre que indicares um portal ao utilizador, escreve o caminho exacto (/cliente, /transportador, /empresa, /admin ou /login) para ficar clicável automaticamente.
 - Catálogo oficial (18 categorias):
 ${CATALOG_SUMMARY}
 - Zonas de referência em Luanda: Porto de Luanda, Viana, Talatona, Benfica, Kilamba, Cacuaco, Cazenga.
