@@ -1,7 +1,16 @@
 ﻿"use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { CheckCircle2, MapPin, ShieldCheck } from "lucide-react";
+
+const LuandaCorridorLiveMap = dynamic(
+  () =>
+    import("@/components/landing/luanda-corridor-live-map").then(
+      (m) => m.LuandaCorridorLiveMap
+    ),
+  { ssr: false }
+);
 
 interface CorridorNode {
   id: string;
@@ -79,11 +88,12 @@ const NODES: readonly CorridorNode[] = [
 
 export function LuandaCorridorVisual() {
   const [selectedId, setSelectedId] = useState<string>("viana");
+  const [viewMode, setViewMode] = useState<"map" | "schematic">("map");
   const active = NODES.find((n) => n.id === selectedId) ?? NODES[2]!;
 
   return (
     <div className="relative overflow-hidden rounded-2xl border border-[var(--ed-border)] bg-[var(--ed-surface)] p-5 sm:p-6">
-      <div className="flex items-center justify-between border-b border-[var(--ed-border)] pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ed-border)] pb-4">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--ed-muted)]">
             Corredor Operacional • Luanda
@@ -92,14 +102,40 @@ export function LuandaCorridorVisual() {
             Validação geográfica de rota completa
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-          Africa/Luanda
-        </span>
+        <div className="flex items-center gap-1 rounded-lg border border-[var(--ed-border)] bg-[var(--ed-bg)] p-0.5 font-mono text-[10px]">
+          <button
+            type="button"
+            onClick={() => setViewMode("map")}
+            className={`rounded-md px-2.5 py-1 font-semibold transition ${
+              viewMode === "map"
+                ? "bg-[#EA580C] text-white"
+                : "text-[var(--ed-muted)] hover:text-[var(--ed-ink)]"
+            }`}
+          >
+            Mapa real
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode("schematic")}
+            className={`rounded-md px-2.5 py-1 font-semibold transition ${
+              viewMode === "schematic"
+                ? "bg-[#EA580C] text-white"
+                : "text-[var(--ed-muted)] hover:text-[var(--ed-ink)]"
+            }`}
+          >
+            Esquema
+          </button>
+        </div>
       </div>
 
-      {/* Mapa esquemático editorial SVG */}
+      {/* Mapa real OpenStreetMap OU Esquema editorial SVG */}
       <div className="relative mt-4">
+        {viewMode === "map" ? (
+          <LuandaCorridorLiveMap
+            selectedZoneId={selectedId}
+            onSelectZone={setSelectedId}
+          />
+        ) : (
         <svg
           viewBox="0 0 400 340"
           className="h-auto w-full"
@@ -190,6 +226,7 @@ export function LuandaCorridorVisual() {
             );
           })}
         </svg>
+        )}
       </div>
 
       {/* Painel do nó seleccionado */}
