@@ -42,9 +42,9 @@ const SYSTEM_PROMPT_PT =
 export function getEnvAIConfig(): AIProviderConfig {
   return {
     groqApiKey: process.env.GROQ_API_KEY,
-    groqModel: process.env.GROQ_MODEL ?? "llama-3.3-70b-versatile",
+    groqModel: process.env.GROQ_MODEL ?? "openai/gpt-oss-20b",
     geminiApiKey: process.env.GEMINI_API_KEY,
-    geminiModel: process.env.GEMINI_MODEL ?? "gemini-2.0-flash",
+    geminiModel: process.env.GEMINI_MODEL ?? "gemini-2.5-flash",
     openrouterApiKey: process.env.OPENROUTER_API_KEY,
     openrouterModel:
       process.env.OPENROUTER_MODEL ?? "meta-llama/llama-3.3-70b-instruct:free",
@@ -70,7 +70,7 @@ async function callGroq(
   prompt: string,
   cfg: AIProviderConfig
 ): Promise<{ text: string; model: string }> {
-  const model = cfg.groqModel ?? "llama-3.3-70b-versatile";
+  const model = cfg.groqModel ?? "openai/gpt-oss-20b";
   const res = await fetchWithTimeout(
     "https://api.groq.com/openai/v1/chat/completions",
     {
@@ -103,7 +103,7 @@ async function callGemini(
   prompt: string,
   cfg: AIProviderConfig
 ): Promise<{ text: string; model: string }> {
-  const model = cfg.geminiModel ?? "gemini-2.0-flash";
+  const model = cfg.geminiModel ?? "gemini-2.5-flash";
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model
   )}:generateContent?key=${encodeURIComponent(cfg.geminiApiKey ?? "")}`;
