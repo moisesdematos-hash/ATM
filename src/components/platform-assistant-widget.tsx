@@ -76,6 +76,95 @@ interface SpeechRecognitionInstance {
   onerror: (() => void) | null;
 }
 
+const INTERNAL_ROUTE_SET = new Set([
+  "/cliente",
+  "/transportador",
+  "/empresa",
+  "/admin",
+  "/login",
+]);
+
+function renderMessageWithLinks(content: string): React.ReactNode {
+  const tokenRegex =
+    /(\[[^\]]+\]\((?:https?:\/\/[^\s)]+|\/(?:cliente|transportador|empresa|admin|login)(?:\/[^\s)]*)?)\)|https?:\/\/[^\s<>()]+|(?<!\w)\/(?:cliente|transportador|empresa|admin|login)(?!\w))/g;
+
+  const nodes: React.ReactNode[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = tokenRegex.exec(content)) !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(content.slice(lastIndex, match.index));
+    }
+
+    const token = match[0];
+    const mdMatch = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(token);
+
+    if (mdMatch) {
+      const label = mdMatch[1] ?? token;
+      const href = mdMatch[2] ?? "/";
+      if (href.startsWith("http://") || href.startsWith("https://")) {
+        nodes.push(
+          <a
+            key={`${match.index}-${href}`}
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-orange-600 underline underline-offset-2 hover:text-orange-500 dark:text-orange-400"
+          >
+            {label}
+          </a>
+        );
+      } else {
+        nodes.push(
+          <Link
+            key={`${match.index}-${href}`}
+            href={href}
+            className="font-semibold text-orange-600 underline underline-offset-2 hover:text-orange-500 dark:text-orange-400"
+          >
+            {label}
+          </Link>
+        );
+      }
+    } else if (token.startsWith("http://") || token.startsWith("https://")) {
+      const cleanUrl = token.replace(/[.,;:!?)]+$/, "");
+      const trailing = token.slice(cleanUrl.length);
+      nodes.push(
+        <a
+          key={`${match.index}-${cleanUrl}`}
+          href={cleanUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-medium text-orange-600 underline underline-offset-2 hover:text-orange-500 dark:text-orange-400"
+        >
+          {cleanUrl}
+        </a>
+      );
+      if (trailing) nodes.push(trailing);
+    } else if (INTERNAL_ROUTE_SET.has(token)) {
+      nodes.push(
+        <Link
+          key={`${match.index}-${token}`}
+          href={token}
+          className="inline-flex items-center rounded bg-orange-600/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-orange-700 underline decoration-orange-500/50 underline-offset-2 transition hover:bg-orange-600/25 dark:text-orange-300"
+        >
+          {token}
+        </Link>
+      );
+    } else {
+      nodes.push(token);
+    }
+
+    lastIndex = match.index + token.length;
+  }
+
+  if (lastIndex < content.length) {
+    nodes.push(content.slice(lastIndex));
+  }
+
+  return nodes;
+}
+
 export function PlatformAssistantWidget() {
   const pathname = usePathname() ?? "/";
   const [open, setOpen] = useState(false);
@@ -427,7 +516,9 @@ export function PlatformAssistantWidget() {
                     </button>
                   </div>
                 </div>
-                <p className="whitespace-pre-wrap leading-relaxed">{msg.content}</p>
+                <p className="whitespace-pre-wrap leading-relaxed">
+                  {renderMessageWithLinks(msg.content)}
+                </p>
               </div>
             ))}
 
