@@ -13,6 +13,7 @@ import {
   buildPhoneCallHref,
   buildWhatsAppHref,
 } from "@/modules/messaging/contacts";
+import { queueOfflineAction } from "@/shared/offline/sync-queue";
 import {
   CLIENT_QUICK_REPLIES,
   createBookingMessage,
@@ -96,6 +97,14 @@ export function BookingChatPanel({
       type,
       body,
     });
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      queueOfflineAction({
+        clientEventId: msg.clientMessageId,
+        type: type === "incident" ? "incident" : "message",
+        label: `${bookingCode} (${type})`,
+        payload: { body: msg.body, senderRole: msg.senderRole },
+      });
+    }
     setMessages((prev) => [...prev, msg]);
   }
 
