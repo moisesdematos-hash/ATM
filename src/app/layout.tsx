@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import { PwaRegister } from "@/components/pwa-register";
+import { PlatformAssistantWidget } from "@/components/platform-assistant-widget";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -108,6 +109,7 @@ export default function RootLayout({
           Saltar para o conteúdo principal
         </a>
         {children}
+        <PlatformAssistantWidget />
         <PwaRegister />
       </body>
     </html>

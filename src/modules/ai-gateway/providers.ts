@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { AIRecommendationMeta } from "@/modules/ai-gateway/engine";
+import { VEHICLE_CATALOG } from "@/modules/vehicles/catalog";
 
 export type AIProviderName = "groq" | "gemini" | "openrouter" | "local_fallback";
 
@@ -13,9 +14,18 @@ export interface AIProviderConfig {
   timeoutMs?: number;
 }
 
+export const chatHistoryItemSchema = z.object({
+  role: z.enum(["user", "assistant"]),
+  content: z.string().min(1).max(2000),
+});
+
 export const aiAssistRequestSchema = z.object({
-  prompt: z.string().min(3, "Descreva a sua solicitação.").max(2000),
-  context: z.enum(["order_assistant", "document_triage", "support", "appeal_summary"]).default("order_assistant"),
+  prompt: z.string().min(2, "Descreva a sua solicitação.").max(2000),
+  context: z
+    .enum(["order_assistant", "document_triage", "support", "appeal_summary"])
+    .default("order_assistant"),
+  currentPath: z.string().max(120).optional(),
+  history: z.array(chatHistoryItemSchema).max(16).optional(),
 });
 
 export type AIAssistRequest = z.infer<typeof aiAssistRequestSchema>;
@@ -33,11 +43,42 @@ const GUARDRAILS: AIRecommendationMeta = {
   canModifyLockedPrice: false,
   canOverrideGeofence: false,
   canAutoPenalize: false,
-  modelVersion: "multi-provider-v1",
+  modelVersion: "multi-provider-v2",
 };
 
-const SYSTEM_PROMPT_PT =
-  "És o assistente logístico do CargaAO (Angola/Luanda). Responde em português de Angola (pt-AO), de forma objectiva e curta. Usa Kwanza (AOA). Nunca prometas alterar preços confirmados, nunca ignores áreas de serviço declaradas e nunca apliques penalizações automáticas.";
+const CATALOG_SUMMARY = VEHICLE_CATALOG.map(
+  (c) =>
+    `- ${c.name}: base ${c.basePriceAoa} AOA, ${c.pricePerKmAoa} AOA/km, ${c.pricePerStopAoa} AOA/paragem, ${(
+      c.minCapacityKg / 1000
+    ).toFixed(1)}-${(c.maxCapacityKg / 1000).toFixed(0)} t`
+).join("\n");
+
+function buildPlatformSystemPrompt(currentPath?: string): string {
+  return `És o Assistente Oficial do CargaAO (Plataforma Inteligente de Transporte de Cargas e Logística Multidestino de Angola, lançamento inicial em Luanda).
+Responde SEMPRE em português de Angola (pt-AO), de forma objectiva, clara e útil.
+Usa Kwanza (AOA) e fuso horário Africa/Luanda.
+
+CONHECIMENTO OFICIAL DA PLATAFORMA:
+- Portais reais:
+  * / (Landing page)
+  * /cliente (Novo Pedido & Preço v2, Entregas Multidestino + Route Optimizer, Comunicação + Ligar/WhatsApp, Catálogo de 18 veículos com fotos reais)
+  * /transportador (As Minhas Áreas de Serviço com mapa OpenStreetMap/Leaflet e raio real, Penalty Protection Engine, Comunicação + Incidentes + Ligar/WhatsApp, Incentivos & Referral, Inteligência & Ofertas, Veículos & Docs)
+  * /empresa (Centros de custo, rotas recorrentes e planos de subscrição B2B com comissão reduzida)
+  * /admin (Consola operacional com 8 abas: Visão Geral, Validação Documental, Penalizações, Pedidos & Rotas, Comunicações/Mediação, Frota & Tarifas, Financeiro e Auditoria)
+  * /login (Entrar, Criar Conta por perfil, Recuperar palavra-passe e Entrar com Google)
+- Regras inegociáveis (NUNCA contradizer):
+  1. Service Area Manager: valida rota completa (recolha + waypoints + destino).
+  2. Penalty Protection Engine: recusa ou não-resposta fora da cobertura declarada, falha técnica ou extensão voluntária NUNCA penaliza.
+  3. Smart Pricing v2: calcula em função de tarifa base, distância (km), tempo de viagem (min), engarrafamento (Livre 0%, Moderado +10%, Intenso +22%, Severo +35%) e demanda (Baixa -5%, Normal 0%, Elevada +12%, Pico +25%). Após confirmação do cliente, o preço fica bloqueado.
+  4. Multi-Stop Delivery: cada paragem exige Proof of Delivery (POD) individual (OTP, assinatura, foto, GPS). Pedido global só finaliza após resolução de todas as paragens.
+  5. Incentivos: bónus só libertados com viagem finalizada + POD válido + pagamento reconciliado.
+  6. Comunicação: chat interno auditável + botões Ligar (tel:+244) e WhatsApp (+244) com referência automática do pedido.
+  7. PWA: aplicação instalável com modo offline de contingência.
+- Catálogo oficial (18 categorias):
+${CATALOG_SUMMARY}
+- Zonas de referência em Luanda: Porto de Luanda, Viana, Talatona, Benfica, Kilamba, Cacuaco, Cazenga.
+- Página actual do utilizador: ${currentPath ?? "desconhecida"}.`;
+}
 
 export function getEnvAIConfig(): AIProviderConfig {
   return {
@@ -48,7 +89,7 @@ export function getEnvAIConfig(): AIProviderConfig {
     openrouterApiKey: process.env.OPENROUTER_API_KEY,
     openrouterModel:
       process.env.OPENROUTER_MODEL ?? "meta-llama/llama-3.3-70b-instruct:free",
-    timeoutMs: 8000,
+    timeoutMs: 12000,
   };
 }
 
@@ -67,10 +108,17 @@ async function fetchWithTimeout(
 }
 
 async function callGroq(
-  prompt: string,
+  req: AIAssistRequest,
+  systemPrompt: string,
   cfg: AIProviderConfig
 ): Promise<{ text: string; model: string }> {
   const model = cfg.groqModel ?? "openai/gpt-oss-20b";
+  const messages = [
+    { role: "system", content: systemPrompt },
+    ...(req.history ?? []).map((h) => ({ role: h.role, content: h.content })),
+    { role: "user", content: `[Contexto: ${req.context}]\n${req.prompt}` },
+  ];
+
   const res = await fetchWithTimeout(
     "https://api.groq.com/openai/v1/chat/completions",
     {
@@ -79,16 +127,9 @@ async function callGroq(
         "Content-Type": "application/json",
         Authorization: `Bearer ${cfg.groqApiKey}`,
       },
-      body: JSON.stringify({
-        model,
-        temperature: 0.2,
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT_PT },
-          { role: "user", content: prompt },
-        ],
-      }),
+      body: JSON.stringify({ model, temperature: 0.25, messages }),
     },
-    cfg.timeoutMs ?? 8000
+    cfg.timeoutMs ?? 12000
   );
   if (!res.ok) throw new Error(`Groq HTTP ${res.status}`);
   const data = (await res.json()) as {
@@ -100,25 +141,35 @@ async function callGroq(
 }
 
 async function callGemini(
-  prompt: string,
+  req: AIAssistRequest,
+  systemPrompt: string,
   cfg: AIProviderConfig
 ): Promise<{ text: string; model: string }> {
   const model = cfg.geminiModel ?? "gemini-2.5-flash";
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model
   )}:generateContent?key=${encodeURIComponent(cfg.geminiApiKey ?? "")}`;
+
+  const contents = [
+    ...(req.history ?? []).map((h) => ({
+      role: h.role === "assistant" ? "model" : "user",
+      parts: [{ text: h.content }],
+    })),
+    { role: "user", parts: [{ text: `[Contexto: ${req.context}]\n${req.prompt}` }] },
+  ];
+
   const res = await fetchWithTimeout(
     url,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM_PROMPT_PT }] },
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.2 },
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents,
+        generationConfig: { temperature: 0.25 },
       }),
     },
-    cfg.timeoutMs ?? 8000
+    cfg.timeoutMs ?? 12000
   );
   if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
   const data = (await res.json()) as {
@@ -130,10 +181,17 @@ async function callGemini(
 }
 
 async function callOpenRouter(
-  prompt: string,
+  req: AIAssistRequest,
+  systemPrompt: string,
   cfg: AIProviderConfig
 ): Promise<{ text: string; model: string }> {
   const model = cfg.openrouterModel ?? "meta-llama/llama-3.3-70b-instruct:free";
+  const messages = [
+    { role: "system", content: systemPrompt },
+    ...(req.history ?? []).map((h) => ({ role: h.role, content: h.content })),
+    { role: "user", content: `[Contexto: ${req.context}]\n${req.prompt}` },
+  ];
+
   const res = await fetchWithTimeout(
     "https://openrouter.ai/api/v1/chat/completions",
     {
@@ -143,16 +201,9 @@ async function callOpenRouter(
         Authorization: `Bearer ${cfg.openrouterApiKey}`,
         "X-Title": "CargaAO",
       },
-      body: JSON.stringify({
-        model,
-        temperature: 0.2,
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT_PT },
-          { role: "user", content: prompt },
-        ],
-      }),
+      body: JSON.stringify({ model, temperature: 0.25, messages }),
     },
-    cfg.timeoutMs ?? 8000
+    cfg.timeoutMs ?? 12000
   );
   if (!res.ok) throw new Error(`OpenRouter HTTP ${res.status}`);
   const data = (await res.json()) as {
@@ -166,7 +217,7 @@ async function callOpenRouter(
 function buildLocalFallback(req: AIAssistRequest): string {
   const labels: Record<AIAssistRequest["context"], string> = {
     order_assistant:
-      "Modo local activo: pode criar o seu pedido em /cliente seleccionando a categoria de veículo, origem e destino(s) em Luanda com preço transparente em AOA.",
+      "Modo local activo: pode criar o seu pedido em /cliente seleccionando uma das 18 categorias de veículo, origem e destino(s) em Luanda com preço transparente em AOA.",
     document_triage:
       "Modo local activo: a validação documental continua disponível para revisão humana em /admin.",
     support:
@@ -177,16 +228,12 @@ function buildLocalFallback(req: AIAssistRequest): string {
   return labels[req.context];
 }
 
-/**
- * Camada multi-provedor com failover automático:
- * Groq (velocidade) → Gemini (multimodal/qualidade) → OpenRouter (fallback :free) → Local determinístico.
- */
 export async function runAIWithFailover(
   req: AIAssistRequest,
   config: AIProviderConfig = getEnvAIConfig()
 ): Promise<AIAssistResponse> {
   const attemptedProviders: AIAssistResponse["attemptedProviders"] = [];
-  const prompt = `[Contexto: ${req.context}]\n${req.prompt}`;
+  const systemPrompt = buildPlatformSystemPrompt(req.currentPath);
 
   const pipeline: Array<{
     name: Exclude<AIProviderName, "local_fallback">;
@@ -196,17 +243,17 @@ export async function runAIWithFailover(
     {
       name: "groq",
       enabled: Boolean(config.groqApiKey),
-      invoke: () => callGroq(prompt, config),
+      invoke: () => callGroq(req, systemPrompt, config),
     },
     {
       name: "gemini",
       enabled: Boolean(config.geminiApiKey),
-      invoke: () => callGemini(prompt, config),
+      invoke: () => callGemini(req, systemPrompt, config),
     },
     {
       name: "openrouter",
       enabled: Boolean(config.openrouterApiKey),
-      invoke: () => callOpenRouter(prompt, config),
+      invoke: () => callOpenRouter(req, systemPrompt, config),
     },
   ];
 
