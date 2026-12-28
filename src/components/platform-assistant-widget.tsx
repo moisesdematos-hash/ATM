@@ -185,7 +185,7 @@ export function PlatformAssistantWidget() {
   const listRef = useRef<HTMLDivElement | null>(null);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
 
-  // Após 2 minutos fechado, o ícone ganha movimento de enrolar-se e desenrolar-se
+  // Após 8 segundos fechado, o botão faz uma acrobacia (salto + pirueta + aterragem)
   useEffect(() => {
     if (open) {
       setIdleRoll(false);
@@ -193,7 +193,7 @@ export function PlatformAssistantWidget() {
     }
     const timer = setTimeout(() => {
       setIdleRoll(true);
-    }, 120_000);
+    }, 8_000);
     return () => clearTimeout(timer);
   }, [open]);
 
@@ -424,11 +424,11 @@ export function PlatformAssistantWidget() {
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Abrir Assistente CargaAO"
-          className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-orange-600 px-4 py-3 text-xs font-semibold text-white shadow-xl shadow-orange-600/30 transition hover:bg-orange-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+          className={`fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-orange-600 px-4 py-3 text-xs font-semibold text-white shadow-xl shadow-orange-600/30 transition hover:bg-orange-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
+            idleRoll ? "animate-assistant-acrobatic" : ""
+          }`}
         >
-          <Sparkles
-            className={`h-4 w-4 ${idleRoll ? "animate-assistant-roll" : ""}`}
-          />
+          <Sparkles className="h-4 w-4" />
           <span className="hidden sm:inline">Assistente CargaAO</span>
         </button>
       )}
