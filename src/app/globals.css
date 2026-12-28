@@ -93,44 +93,47 @@ body {
 }
 
 @keyframes assistant-acrobatic {
-  0%, 72%, 100% {
+  0% {
     transform: translateY(0) rotate(0deg) scale(1, 1);
   }
-  75% {
-    /* Antecipação: agacha ligeiramente antes de saltar */
-    transform: translateY(3px) rotate(-6deg) scale(1.06, 0.92);
+  4% {
+    /* Antecipação: agacha antes de saltar */
+    transform: translateY(4px) rotate(-8deg) scale(1.08, 0.9);
   }
-  82% {
-    /* Salto alto com pirueta completa (enrolar-se) */
-    transform: translateY(-28px) rotate(180deg) scale(0.96, 1.06);
+  12% {
+    /* Salto alto com pirueta completa */
+    transform: translateY(-34px) rotate(180deg) scale(0.95, 1.08);
   }
-  88% {
-    /* Completa o backflip a descer (desenrolar-se) */
+  20% {
+    /* Completa o backflip 360° */
     transform: translateY(-10px) rotate(360deg) scale(1, 1);
   }
-  92% {
-    /* Aterragem suave com squash */
-    transform: translateY(2px) rotate(360deg) scale(1.08, 0.9);
+  25% {
+    /* Aterragem com squash */
+    transform: translateY(3px) rotate(360deg) scale(1.1, 0.88);
   }
-  96% {
+  30% {
     /* Pequeno ressalto final */
-    transform: translateY(-4px) rotate(360deg) scale(0.98, 1.02);
+    transform: translateY(-6px) rotate(360deg) scale(0.97, 1.03);
+  }
+  36%, 100% {
+    transform: translateY(0) rotate(360deg) scale(1, 1);
   }
 }
 
 @keyframes assistant-halo {
-  0%, 70%, 100% {
-    box-shadow: 0 10px 25px -5px rgba(234, 88, 12, 0.35), 0 0 0 0 rgba(234, 88, 12, 0.45);
+  0%, 38%, 100% {
+    box-shadow: 0 10px 25px -5px rgba(234, 88, 12, 0.35), 0 0 0 0 rgba(234, 88, 12, 0.5);
   }
-  82% {
-    box-shadow: 0 22px 35px -8px rgba(234, 88, 12, 0.5), 0 0 0 12px rgba(234, 88, 12, 0);
+  14% {
+    box-shadow: 0 24px 38px -8px rgba(234, 88, 12, 0.55), 0 0 0 16px rgba(234, 88, 12, 0);
   }
 }
 
 .animate-assistant-acrobatic {
   animation:
-    assistant-acrobatic 7.5s cubic-bezier(0.22, 1, 0.36, 1) infinite,
-    assistant-halo 7.5s ease-out infinite;
+    assistant-acrobatic 6s cubic-bezier(0.22, 1, 0.36, 1) infinite,
+    assistant-halo 6s ease-out infinite;
   transform-origin: center bottom;
 }
 

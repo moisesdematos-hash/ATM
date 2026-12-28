@@ -185,7 +185,7 @@ export function PlatformAssistantWidget() {
   const listRef = useRef<HTMLDivElement | null>(null);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
 
-  // Após 8 segundos fechado, o botão faz uma acrobacia (salto + pirueta + aterragem)
+  // Após 5 segundos fechado, o botão salta IMEDIATAMENTE (pirueta 360° + aterragem)
   useEffect(() => {
     if (open) {
       setIdleRoll(false);
@@ -193,7 +193,7 @@ export function PlatformAssistantWidget() {
     }
     const timer = setTimeout(() => {
       setIdleRoll(true);
-    }, 8_000);
+    }, 5_000);
     return () => clearTimeout(timer);
   }, [open]);
 
