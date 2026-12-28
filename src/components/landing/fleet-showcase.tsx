@@ -12,9 +12,33 @@ import {
 } from "@/modules/vehicles/catalog";
 import { formatAOA } from "@/shared/config/app";
 
+const GROUP_META: Record<VehicleGroup, { edition: string; scale: string; tagline: string }> = {
+  container_transport: {
+    edition: "N.º 01",
+    scale: "1:50 · Die-Cast",
+    tagline: "Corredor Porto de Luanda ↔ Viana",
+  },
+  lifting_equipment: {
+    edition: "N.º 02",
+    scale: "1:50 · Die-Cast",
+    tagline: "Elevação e içamento de precisão",
+  },
+  specialized_transport: {
+    edition: "N.º 03",
+    scale: "1:50 · Heavy Spec",
+    tagline: "Maquinaria pesada e cargas especiais",
+  },
+  commercial_transport: {
+    edition: "N.º 04",
+    scale: "1:43 · Die-Cast",
+    tagline: "Distribuição urbana e multidestino",
+  },
+};
+
 export function FleetShowcase() {
   const [activeGroup, setActiveGroup] = useState<VehicleGroup>("container_transport");
   const categories = getCategoriesByGroup(activeGroup);
+  const meta = GROUP_META[activeGroup];
 
   return (
     <div>
@@ -50,16 +74,45 @@ export function FleetShowcase() {
         })}
       </div>
 
-      {/* Destaque fotográfico realista do grupo seleccionado */}
-      <div className="mt-5 overflow-hidden rounded-2xl border border-[var(--ed-border)] bg-[var(--ed-surface)]">
-        <div className="relative aspect-[21/9] w-full overflow-hidden">
+      {/* Destaque de luxo com miniatura die-cast em pedestal de obsidiana */}
+      <div className="group relative mt-6 overflow-hidden rounded-3xl border border-zinc-800/80 bg-[#0b0d12] shadow-[0_28px_70px_-32px_rgba(0,0,0,0.65)]">
+        <div className="relative aspect-[16/9] w-full overflow-hidden sm:aspect-[21/9]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={VEHICLE_GROUP_IMAGES[activeGroup]}
-            alt={VEHICLE_GROUP_LABELS[activeGroup]}
+            alt={`Miniatura ${VEHICLE_GROUP_LABELS[activeGroup]}`}
             loading="lazy"
-            className="h-full w-full object-cover"
+            className="h-full w-full object-cover object-center transition-transform duration-700 ease-out motion-safe:group-hover:scale-[1.04]"
           />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0b0d12] via-[#0b0d12]/20 to-transparent"
+          />
+          <div className="absolute top-4 right-4 left-4 flex items-center justify-between">
+            <span className="rounded-full border border-white/15 bg-black/55 px-3 py-1 font-mono text-[10px] font-medium tracking-[0.15em] text-zinc-200 uppercase backdrop-blur-md">
+              {meta.scale}
+            </span>
+            <span className="font-mono text-xs font-semibold tracking-widest text-amber-300/95">
+              {meta.edition}
+            </span>
+          </div>
+          <div className="absolute right-5 bottom-4 left-5 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="font-mono text-[10px] tracking-[0.16em] text-amber-300/80 uppercase">
+                {meta.tagline}
+              </p>
+              <p className="mt-0.5 font-display text-lg font-bold text-white sm:text-2xl">
+                {VEHICLE_GROUP_LABELS[activeGroup]}
+              </p>
+            </div>
+            <Link
+              href="/cliente"
+              className="inline-flex w-fit items-center gap-1.5 rounded-full border border-amber-400/35 bg-black/55 px-3.5 py-1.5 text-[11px] font-semibold text-amber-200 backdrop-blur-md transition hover:border-amber-400/70 hover:bg-black/75"
+            >
+              Simular no mapa
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         </div>
       </div>
 
