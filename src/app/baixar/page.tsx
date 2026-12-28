@@ -8,6 +8,7 @@ import {
   Download,
   Shield,
   Smartphone,
+  Sparkles,
   Truck,
   UserRound,
 } from "lucide-react";
@@ -21,38 +22,83 @@ interface BeforeInstallPromptEvent extends Event {
 const APPS = [
   {
     id: "cliente",
+    edition: "01",
+    scale: "1:43 · Die-Cast",
     name: "CargaAO Cliente",
+    subtitle: "Mobilidade de carga à porta",
     badge: "Enviar Cargas",
     href: "/cliente",
     manifest: "/manifests/cliente.webmanifest",
+    image: "/images/apps/mini-cliente.jpg",
+    imageAlt: "Miniatura de carrinha comercial branca com faixa laranja sobre pedestal de obsidiana",
     description:
-      "Pedir Agora (estilo Uber), mapa com veículos disponíveis, Smart Pricing v2, Multidestino, Recibo PDF e WhatsApp.",
-    accent: "bg-orange-600 hover:bg-orange-500",
-    chip: "bg-orange-100 text-orange-800 dark:bg-orange-500/20 dark:text-orange-300",
+      "Experiência rápida ao estilo Uber com mapa de veículos disponíveis em Luanda, preço dinâmico transparente e gestão multidestino.",
+    highlights: [
+      "Smart Pricing v2 · Recibo PDF",
+      "Entregas multidestino com OTP",
+      "WhatsApp & telefone em 1 toque",
+    ],
+    accentBtn:
+      "bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 text-white shadow-[0_10px_30px_-10px_rgba(234,88,12,0.7)] hover:brightness-110",
+    borderHover: "hover:border-orange-500/50",
+    glowClass: "from-orange-500/20 via-transparent to-transparent",
+    chip: "border border-orange-500/30 bg-orange-500/15 text-orange-700 dark:text-orange-300",
+    dot: "bg-orange-500",
+    iconWrap: "bg-gradient-to-br from-orange-500 to-amber-600 text-white",
     icon: UserRound,
   },
   {
     id: "motorista",
+    edition: "02",
+    scale: "1:50 · Die-Cast",
     name: "CargaAO Motorista",
+    subtitle: "Controlo total na estrada",
     badge: "Transportar",
     href: "/transportador",
     manifest: "/manifests/motorista.webmanifest",
+    image: "/images/apps/mini-motorista.jpg",
+    imageAlt: "Miniatura de camião porta-contentores preto com detalhe verde sobre pedestal de obsidiana",
     description:
-      "Modo Rápido Online/Offline, As Minhas Áreas de Serviço, Penalty Protection, Incentivos e comunicação em 1 toque.",
-    accent: "bg-emerald-600 hover:bg-emerald-500",
-    chip: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300",
+      "Concebido para o transportador angolano: ofertas dentro da sua área declarada, protecção contra penalizações injustas e liquidação clara.",
+    highlights: [
+      "Modo Rápido Online / Offline",
+      "As Minhas Áreas & Penalty Protection",
+      "Incentivos & valor líquido AOA",
+    ],
+    accentBtn:
+      "bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-500 text-white shadow-[0_10px_30px_-10px_rgba(5,150,105,0.7)] hover:brightness-110",
+    borderHover: "hover:border-emerald-500/50",
+    glowClass: "from-emerald-500/20 via-transparent to-transparent",
+    chip: "border border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+    dot: "bg-emerald-500",
+    iconWrap: "bg-gradient-to-br from-emerald-500 to-teal-600 text-white",
     icon: Truck,
   },
   {
     id: "admin",
+    edition: "03",
+    scale: "1:50 · Frota",
     name: "CargaAO Admin",
+    subtitle: "Comando executivo em tempo real",
     badge: "Operações",
     href: "/admin",
     manifest: "/manifests/admin.webmanifest",
+    image: "/images/apps/mini-admin.jpg",
+    imageAlt: "Miniatura de frota logística com camião lowbed, grua e carrinha sobre base de obsidiana",
     description:
-      "Consola operacional de 10 abas: cadastros, validação documental, penalizações, rotas, mediação, incentivos e financeiro.",
-    accent: "bg-violet-600 hover:bg-violet-500",
-    chip: "bg-violet-100 text-violet-800 dark:bg-violet-500/20 dark:text-violet-300",
+      "Consola operacional de 10 abas com visão integral de pedidos, documentos, rotas, mediação de conflitos e reconciliação financeira.",
+    highlights: [
+      "Cadastros & validação documental",
+      "Penalizações, rotas & mediação",
+      "Financeiro, tarifas & auditoria",
+    ],
+    accentBtn:
+      "bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600 text-white shadow-[0_10px_30px_-10px_rgba(124,58,237,0.7)] hover:brightness-110",
+    borderHover: "hover:border-violet-500/50",
+    glowClass: "from-violet-500/20 via-transparent to-transparent",
+    chip: "border border-violet-500/30 bg-violet-500/15 text-violet-700 dark:text-violet-300",
+    dot: "bg-violet-500",
+    iconWrap: "bg-gradient-to-br from-violet-500 to-indigo-600 text-white",
     icon: Shield,
   },
 ] as const;
@@ -104,51 +150,137 @@ export default function BaixarAppsPage() {
 
   return (
     <PortalShell
-      title="Baixar Aplicações CargaAO"
-      subtitle="Escolha qual aplicação quer instalar no telemóvel ou computador — Cliente, Motorista ou Painel de Administração."
-      badge="Apps PWA"
-      accentClass="bg-orange-100 text-orange-800 dark:bg-orange-500/20 dark:text-orange-300"
+      title="Colecção CargaAO"
+      subtitle="Três aplicações nativas via PWA — desenhadas com precisão executiva para Luanda e toda a logística de Angola."
+      badge="Edição Premium"
+      accentClass="border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
     >
-      <div className="space-y-6">
-        <div className="grid gap-5 md:grid-cols-3">
+      <div className="space-y-8 pb-24">
+        {/* Luxury Obsidian Hero Strip */}
+        <section className="relative overflow-hidden rounded-3xl border border-zinc-800/80 bg-[#0b0d12] px-6 py-8 text-zinc-100 shadow-[0_30px_70px_-30px_rgba(0,0,0,0.65)] sm:px-10 sm:py-10">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 left-1/2 h-64 w-96 -translate-x-1/2 rounded-full bg-gradient-to-b from-amber-400/20 via-orange-500/10 to-transparent blur-3xl"
+          />
+          <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+            <div className="max-w-2xl">
+              <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-[11px] font-semibold tracking-[0.16em] text-amber-300 uppercase">
+                <Sparkles className="h-3 w-3" />
+                Frota em Miniatura · PWA Instalável
+              </div>
+              <h2 className="mt-4 font-display text-2xl font-bold tracking-tight text-white sm:text-4xl">
+                Engenharia de luxo para quem move Angola.
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-zinc-400">
+                Instale cada aplicação directamente no ecrã principal — sem lojas externas, leve, rápida e preparada para trabalhar mesmo com rede irregular.
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-4 border-t border-zinc-800 pt-4 text-[11px] text-zinc-400 md:border-t-0 md:border-l md:pt-0 md:pl-6">
+              <div>
+                <p className="font-mono text-lg font-semibold text-white">03</p>
+                <p className="tracking-wider uppercase">Apps</p>
+              </div>
+              <div className="h-8 w-px bg-zinc-800" />
+              <div>
+                <p className="font-mono text-lg font-semibold text-amber-300">AOA</p>
+                <p className="tracking-wider uppercase">Luanda</p>
+              </div>
+              <div className="h-8 w-px bg-zinc-800" />
+              <div>
+                <p className="font-mono text-lg font-semibold text-emerald-400">v3</p>
+                <p className="tracking-wider uppercase">Offline</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 3 Luxury Miniature Collector Cards */}
+        <div className="grid gap-6 lg:grid-cols-3">
           {APPS.map((app) => {
             const Icon = app.icon;
             return (
               <article
                 key={app.id}
-                className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+                className={`group relative flex flex-col overflow-hidden rounded-3xl border border-zinc-200/90 bg-white shadow-[0_20px_50px_-28px_rgba(15,23,42,0.28)] transition-all duration-300 dark:border-zinc-800/90 dark:bg-[#0e1117] dark:shadow-[0_24px_60px_-28px_rgba(0,0,0,0.8)] ${app.borderHover}`}
               >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <div className={`flex h-11 w-11 items-center justify-center rounded-xl text-white ${app.accent.split(" ")[0]}`}>
-                      <Icon className="h-5 w-5" />
+                {/* Miniature Vehicle Studio Showcase */}
+                <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#0b0d12]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={app.image}
+                    alt={app.imageAlt}
+                    className="h-full w-full object-cover object-center transition-transform duration-700 ease-out motion-safe:group-hover:scale-[1.05]"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0b0d12] via-[#0b0d12]/15 to-transparent`}
+                  />
+                  <div
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-0 bg-gradient-to-br opacity-0 transition-opacity duration-500 group-hover:opacity-100 ${app.glowClass}`}
+                  />
+
+                  <div className="absolute top-3.5 right-3.5 left-3.5 flex items-center justify-between">
+                    <span className="rounded-full border border-white/15 bg-black/55 px-2.5 py-1 font-mono text-[10px] font-medium tracking-[0.14em] text-zinc-200 uppercase backdrop-blur-md">
+                      {app.scale}
+                    </span>
+                    <span className="font-mono text-xs font-semibold tracking-widest text-amber-300/90 drop-shadow">
+                      N.º {app.edition}
+                    </span>
+                  </div>
+
+                  <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between">
+                    <div className={`flex h-9 w-9 items-center justify-center rounded-xl shadow-lg ${app.iconWrap}`}>
+                      <Icon className="h-4.5 w-4.5" />
                     </div>
-                    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${app.chip}`}>
+                    <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase backdrop-blur-md ${app.chip}`}>
                       {app.badge}
                     </span>
                   </div>
-                  <h2 className="mt-4 font-display text-xl font-bold">{app.name}</h2>
-                  <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                    {app.description}
-                  </p>
                 </div>
 
-                <div className="mt-6 space-y-2">
-                  <button
-                    type="button"
-                    onClick={() => handleInstall(app)}
-                    className={`inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-xs font-bold text-white transition ${app.accent}`}
-                  >
-                    <Download className="h-4 w-4" />
-                    Instalar {app.name}
-                  </button>
-                  <Link
-                    href={app.href}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-                  >
-                    Abrir no browser
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
+                {/* Card Body */}
+                <div className="flex flex-1 flex-col justify-between p-6">
+                  <div>
+                    <p className="text-[11px] font-medium tracking-[0.14em] text-zinc-500 uppercase dark:text-zinc-400">
+                      {app.subtitle}
+                    </p>
+                    <h3 className="mt-1 font-display text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
+                      {app.name}
+                    </h3>
+                    <p className="mt-2.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+                      {app.description}
+                    </p>
+
+                    <div className="my-5 h-px bg-gradient-to-r from-zinc-200 via-zinc-300/70 to-transparent dark:from-zinc-800 dark:via-zinc-700/70" />
+
+                    <ul className="space-y-2 text-[11px] text-zinc-700 dark:text-zinc-300">
+                      {app.highlights.map((item) => (
+                        <li key={item} className="flex items-center gap-2.5">
+                          <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${app.dot}`} />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="mt-6 space-y-2.5">
+                    <button
+                      type="button"
+                      onClick={() => handleInstall(app)}
+                      className={`inline-flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-xs font-bold tracking-wide transition active:scale-[0.99] ${app.accentBtn}`}
+                    >
+                      <Download className="h-4 w-4" />
+                      Instalar {app.name}
+                    </button>
+                    <Link
+                      href={app.href}
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl border border-zinc-200 bg-zinc-50/70 px-4 py-2.5 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                    >
+                      Abrir no browser
+                      <ArrowRight className="h-3.5 w-3.5 transition-transform motion-safe:group-hover:translate-x-0.5" />
+                    </Link>
+                  </div>
                 </div>
               </article>
             );
@@ -156,32 +288,42 @@ export default function BaixarAppsPage() {
         </div>
 
         {notice && (
-          <div className="flex items-start gap-2 rounded-xl border border-emerald-400/50 bg-emerald-50 p-4 text-xs text-emerald-900 dark:border-emerald-600/40 dark:bg-emerald-950/40 dark:text-emerald-200">
+          <div className="flex items-start gap-2.5 rounded-2xl border border-emerald-400/50 bg-emerald-50 p-4 text-xs text-emerald-900 shadow-sm dark:border-emerald-600/40 dark:bg-emerald-950/40 dark:text-emerald-200">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
             <span>{notice}</span>
           </div>
         )}
 
-        <div className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 text-xs dark:border-slate-800 dark:bg-slate-900 sm:grid-cols-2">
-          <div className="flex items-start gap-3">
-            <Smartphone className="mt-0.5 h-5 w-5 shrink-0 text-orange-600" />
-            <div>
-              <p className="font-bold">Android (Chrome / Edge)</p>
-              <p className="mt-1 text-slate-600 dark:text-slate-400">
-                Toque em <strong>Instalar</strong> acima — ou abra o link da app desejada, toque em <strong>⋮</strong> e escolha <strong>Instalar aplicação</strong>.
-              </p>
+        {/* Refined Installation Concierge */}
+        <section className="rounded-3xl border border-zinc-200/90 bg-white/90 p-6 shadow-sm backdrop-blur-sm dark:border-zinc-800/90 dark:bg-[#0e1117]/90">
+          <p className="mb-4 font-mono text-[10px] font-semibold tracking-[0.18em] text-zinc-500 uppercase dark:text-zinc-400">
+            Guia rápido de instalação
+          </p>
+          <div className="grid gap-5 text-xs sm:grid-cols-2">
+            <div className="flex items-start gap-3.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-300">
+                <Smartphone className="h-4 w-4" />
+              </div>
+              <div>
+                <p className="font-bold text-zinc-900 dark:text-white">Android (Chrome / Edge)</p>
+                <p className="mt-1 leading-relaxed text-zinc-600 dark:text-zinc-400">
+                  Toque em <strong>Instalar</strong> acima — ou abra o link da app desejada, toque em <strong>⋮</strong> e escolha <strong>Instalar aplicação</strong>.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-300">
+                <Smartphone className="h-4 w-4" />
+              </div>
+              <div>
+                <p className="font-bold text-zinc-900 dark:text-white">iPhone / iPad (Safari)</p>
+                <p className="mt-1 leading-relaxed text-zinc-600 dark:text-zinc-400">
+                  Abra o link da app desejada no <strong>Safari</strong>, toque em <strong>Partilhar (□↑)</strong> e escolha <strong>Adicionar ao Ecrã Principal</strong>.
+                </p>
+              </div>
             </div>
           </div>
-          <div className="flex items-start gap-3">
-            <Smartphone className="mt-0.5 h-5 w-5 shrink-0 text-orange-600" />
-            <div>
-              <p className="font-bold">iPhone / iPad (Safari)</p>
-              <p className="mt-1 text-slate-600 dark:text-slate-400">
-                Abra o link da app desejada no <strong>Safari</strong>, toque em <strong>Partilhar (□↑)</strong> e escolha <strong>Adicionar ao Ecrã Principal</strong>.
-              </p>
-            </div>
-          </div>
-        </div>
+        </section>
       </div>
     </PortalShell>
   );
