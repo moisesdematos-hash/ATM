@@ -3,6 +3,7 @@
 import { useState } from "react";
 import {
   AlertTriangle,
+  Award,
   CheckCircle2,
   ClipboardList,
   FileCheck2,
@@ -13,6 +14,7 @@ import {
   Scale,
   ShieldCheck,
   Truck,
+  Users,
   Wallet,
   XCircle,
 } from "lucide-react";
@@ -22,15 +24,18 @@ import { BOOKING_STATUS_LABELS } from "@/shared/domain/booking-lifecycle";
 import { calculateHybridCommission } from "@/modules/payments/engine";
 import { SUBSCRIPTION_PLANS, type SubscriptionPlanCode } from "@/modules/subscriptions/plans";
 import { assessDelayRisk, detectBookingAnomaly } from "@/modules/ai-gateway/engine";
+import { INITIAL_INCENTIVE_CAMPAIGNS } from "@/modules/incentives/engine";
 import { formatAOA, formatLuandaDateTime } from "@/shared/config/app";
 import { BookingChatPanel } from "@/components/booking-chat-panel";
 
 type AdminTab =
   | "overview"
+  | "registrations"
   | "documents"
   | "penalties"
   | "orders"
   | "messages"
+  | "incentives"
   | "fleet"
   | "finance"
   | "audit";
@@ -79,13 +84,21 @@ interface AuditEntry {
 
 const TABS: Array<{ id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
   { id: "overview", label: "Visão Geral", icon: LayoutDashboard },
+  { id: "registrations", label: "Cadastros", icon: Users },
   { id: "documents", label: "Validação Documental", icon: FileCheck2 },
   { id: "penalties", label: "Penalizações", icon: Scale },
   { id: "orders", label: "Pedidos & Rotas", icon: Route },
   { id: "messages", label: "Comunicações", icon: MessageSquare },
+  { id: "incentives", label: "Incentivos", icon: Award },
   { id: "fleet", label: "Frota & Tarifas", icon: Truck },
   { id: "finance", label: "Financeiro", icon: Wallet },
   { id: "audit", label: "Auditoria & Módulos", icon: History },
+];
+
+const INITIAL_REGISTRATIONS = [
+  { id: "reg-1", name: "António Domingos", role: "Motorista", detail: "MUNCK · LD-88-12-GA · Viana (18 km)", status: "pending" as "pending" | "approved" | "rejected" },
+  { id: "reg-2", name: "Comercial Benfica Lda", role: "Empresa B2B", detail: "NIF 5417987654 · Benfica", status: "pending" as "pending" | "approved" | "rejected" },
+  { id: "reg-3", name: "Marta João", role: "Cliente", detail: "+244 923 551 020 · Talatona", status: "approved" as "pending" | "approved" | "rejected" },
 ];
 
 const INITIAL_DOCS: DocItem[] = [
@@ -107,6 +120,10 @@ const INITIAL_ORDERS: ManagedOrder[] = [
 
 export function AdminOperationsConsole() {
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
+  const [registrations, setRegistrations] = useState(INITIAL_REGISTRATIONS);
+  const [campaigns, setCampaigns] = useState(() =>
+    INITIAL_INCENTIVE_CAMPAIGNS.map((c) => ({ ...c }))
+  );
   const [docs, setDocs] = useState<DocItem[]>(INITIAL_DOCS);
   const [penalties, setPenalties] = useState<PenaltyReviewItem[]>(INITIAL_PENALTIES);
   const [orders, setOrders] = useState<ManagedOrder[]>(INITIAL_ORDERS);
@@ -129,6 +146,38 @@ export function AdminOperationsConsole() {
       { id: `aud-${Date.now()}-${prev.length}`, at: new Date().toISOString(), module, action, target, reason },
       ...prev,
     ]);
+  }
+
+  function decideRegistration(id: string, status: "approved" | "rejected") {
+    const reg = registrations.find((r) => r.id === id);
+    if (!reg) return;
+    setRegistrations((prev) =>
+      prev.map((r) => (r.id === id ? { ...r, status } : r))
+    );
+    pushAudit(
+      "identity",
+      `registration_${status}`,
+      `${reg.name} (${reg.role})`,
+      status === "approved"
+        ? "Cadastro aprovado e liberado para operar na plataforma."
+        : "Cadastro devolvido para correcção documental."
+    );
+  }
+
+  function toggleCampaign(code: string) {
+    setCampaigns((prev) =>
+      prev.map((c) => {
+        if (c.code !== code) return c;
+        const next = !c.isActive;
+        pushAudit(
+          "incentives",
+          next ? "campaign_activated" : "campaign_paused",
+          c.title,
+          next ? "Campanha reactivada pelo administrador." : "Campanha pausada pelo administrador."
+        );
+        return { ...c, isActive: next };
+      })
+    );
   }
 
   function decideDoc(id: string, status: "verified" | "rejected") {
@@ -316,6 +365,103 @@ export function AdminOperationsConsole() {
               </ul>
             </div>
           </section>
+        </div>
+      )}
+
+      {/* CADASTROS (CLIENTE / MOTORISTA / EMPRESA) */}
+      {activeTab === "registrations" && (
+        <div className="space-y-3">
+          {registrations.map((reg) => (
+            <div
+              key={reg.id}
+              className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center"
+            >
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-semibold">{reg.name}</p>
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                    {reg.role}
+                  </span>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                      reg.status === "approved"
+                        ? "bg-emerald-100 text-emerald-800"
+                        : reg.status === "rejected"
+                          ? "bg-red-100 text-red-800"
+                          : "bg-amber-100 text-amber-800"
+                    }`}
+                  >
+                    {reg.status === "approved"
+                      ? "Aprovado"
+                      : reg.status === "rejected"
+                        ? "Correcção pedida"
+                        : "Pendente"}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  {reg.detail}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => decideRegistration(reg.id, "approved")}
+                  className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
+                >
+                  Aprovar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => decideRegistration(reg.id, "rejected")}
+                  className="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 dark:border-red-900 dark:text-red-400"
+                >
+                  Pedir correcção
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* INCENTIVOS & TECTOS ORÇAMENTAIS */}
+      {activeTab === "incentives" && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {campaigns.map((camp) => {
+            const pct = Math.min(100, Math.round((camp.spentAoa / camp.maxBudgetAoa) * 100));
+            return (
+              <div
+                key={camp.code}
+                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-semibold">{camp.title}</p>
+                    <p className="mt-0.5 text-xs text-slate-500">{camp.description}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => toggleCampaign(camp.code)}
+                    className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold ${
+                      camp.isActive
+                        ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300"
+                        : "bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
+                    }`}
+                  >
+                    {camp.isActive ? "Activa" : "Pausada"}
+                  </button>
+                </div>
+                <div className="mt-3">
+                  <div className="mb-1 flex justify-between text-[11px] text-slate-500">
+                    <span>Gasto: {formatAOA(camp.spentAoa)}</span>
+                    <span>Tecto: {formatAOA(camp.maxBudgetAoa)} ({pct}%)</span>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                    <div className="h-full rounded-full bg-violet-600" style={{ width: `${pct}%` }} />
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
 

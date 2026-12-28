@@ -87,11 +87,12 @@ const INTERNAL_ROUTE_SET = new Set([
   "/empresa",
   "/admin",
   "/login",
+  "/registo",
 ]);
 
 function renderMessageWithLinks(content: string): React.ReactNode {
   const tokenRegex =
-    /(\[[^\]]+\]\((?:https?:\/\/[^\s)]+|\/(?:cliente|transportador|empresa|admin|login)(?:\/[^\s)]*)?)\)|https?:\/\/[^\s<>()]+|(?<!\w)\/(?:cliente|transportador|empresa|admin|login)(?!\w))/g;
+    /(\[[^\]]+\]\((?:https?:\/\/[^\s)]+|\/(?:cliente|transportador|empresa|admin|login|registo)(?:[/?][^\s)]*)?)\)|https?:\/\/[^\s<>()]+|(?<!\w)\/(?:cliente|transportador|empresa|admin|login|registo)(?!\w))/g;
 
   const nodes: React.ReactNode[] = [];
   let lastIndex = 0;

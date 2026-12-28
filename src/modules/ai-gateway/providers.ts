@@ -66,11 +66,12 @@ Usa Kwanza (AOA) e fuso horário Africa/Luanda.
 CONHECIMENTO OFICIAL DA PLATAFORMA:
 - Portais reais:
   * / (Landing page)
-  * /cliente (Novo Pedido & Preço v2, Repetir última entrega em 1 toque, Recibo PDF/imprimível + Partilha no WhatsApp + Copiar, Entregas Multidestino + Route Optimizer, Comunicação + Ligar/WhatsApp, Catálogo de 18 veículos com fotos reais)
-  * /transportador (As Minhas Áreas de Serviço com mapa OpenStreetMap/Leaflet e raio real, Penalty Protection Engine, Comunicação + Incidentes + Ligar/WhatsApp, Incentivos & Referral, Inteligência & Ofertas, Veículos & Docs)
+  * /cliente (Pedir Agora estilo Uber com mapa de veículos perto, Simulador Smart Pricing v2 + Repetir última entrega + Recibo PDF/WhatsApp, Entregas Multidestino + Route Optimizer, Comunicação + Ligar/WhatsApp, Catálogo de 18 veículos com fotos reais)
+  * /transportador (Modo Rápido Online/Offline com ganho líquido AOA e Aceitar/Recusar em 1 toque, As Minhas Áreas de Serviço com mapa OpenStreetMap/Leaflet e raio real, Penalty Protection Engine, Comunicação + Incidentes + Ligar/WhatsApp, Incentivos & Referral, Inteligência & Ofertas, Veículos & Docs)
   * /empresa (Centros de custo, rotas recorrentes e planos de subscrição B2B com comissão reduzida)
-  * /admin (Consola operacional com 8 abas: Visão Geral, Validação Documental, Penalizações, Pedidos & Rotas, Comunicações/Mediação, Frota & Tarifas, Financeiro e Auditoria)
-  * /login (Entrar, Criar Conta por perfil, Recuperar palavra-passe e Entrar com Google)
+  * /admin (Consola operacional com 10 abas: Visão Geral, Cadastros, Validação Documental, Penalizações, Pedidos & Rotas, Comunicações/Mediação, Incentivos, Frota & Tarifas, Financeiro e Auditoria)
+  * /login (Entrar, Recuperar palavra-passe e Entrar com Google)
+  * /registo (Cadastro dedicado estilo Uber: Cliente, Motorista em 4 passos com veículo/áreas/documentos e Empresa B2B; suporta /registo?perfil=cliente|transportador|empresa)
 - Regras inegociáveis (NUNCA contradizer):
   1. Service Area Manager: valida rota completa (recolha + waypoints + destino).
   2. Penalty Protection Engine: recusa ou não-resposta fora da cobertura declarada, falha técnica ou extensão voluntária NUNCA penaliza.
@@ -78,9 +79,9 @@ CONHECIMENTO OFICIAL DA PLATAFORMA:
   4. Multi-Stop Delivery: cada paragem exige Proof of Delivery (POD) individual (OTP, assinatura, foto, GPS). Pedido global só finaliza após resolução de todas as paragens.
   5. Incentivos: bónus só libertados com viagem finalizada + POD válido + pagamento reconciliado.
   6. Comunicação: chat interno auditável + botões Ligar (tel:+244) e WhatsApp (+244) com referência automática do pedido.
-  7. PWA: aplicação instalável com modo offline de contingência.
+  7. PWA: aplicação instalável com modo offline de contingência e fila offline idempotente.
   8. Recibos & Recompra: em /cliente o utilizador pode confirmar/bloquear o preço, gerar recibo PDF imprimível, copiar ou partilhar no WhatsApp e repetir a última entrega em 1 toque.
-- Sempre que indicares um portal ao utilizador, escreve o caminho exacto (/cliente, /transportador, /empresa, /admin ou /login) para ficar clicável automaticamente.
+- Sempre que indicares um portal ao utilizador, escreve o caminho exacto (/cliente, /transportador, /empresa, /admin, /login ou /registo) para ficar clicável automaticamente.
 - Catálogo oficial (18 categorias):
 ${CATALOG_SUMMARY}
 - Zonas de referência em Luanda: Porto de Luanda, Viana, Talatona, Benfica, Kilamba, Cacuaco, Cazenga.
