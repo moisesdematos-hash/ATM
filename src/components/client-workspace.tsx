@@ -5,16 +5,18 @@ import {
   Calculator,
   MapPin,
   MessageSquare,
+  Navigation,
   Route,
   Truck,
 } from "lucide-react";
+import { ClientQuickRide } from "@/components/client-quick-ride";
 import { BookingPricingSimulator } from "@/components/booking-pricing-simulator";
 import { MultiStopBuilder } from "@/components/multi-stop-builder";
 import { BookingChatPanel } from "@/components/booking-chat-panel";
 import { VehicleCatalogBrowser } from "@/components/vehicle-catalog-browser";
 import { VEHICLE_CATALOG } from "@/modules/vehicles/catalog";
 
-type ClientTab = "quote" | "multistop" | "chat" | "fleet";
+type ClientTab = "quick" | "quote" | "multistop" | "chat" | "fleet";
 
 const TABS: Array<{
   id: ClientTab;
@@ -23,9 +25,15 @@ const TABS: Array<{
   icon: React.ComponentType<{ className?: string }>;
 }> = [
   {
+    id: "quick",
+    label: "Pedir Agora",
+    description: "Mapa com veículos perto, origem/destino e preço instantâneo em AOA.",
+    icon: Navigation,
+  },
+  {
     id: "quote",
-    label: "Novo Pedido & Preço",
-    description: "Calcule e bloqueie o preço transparente em AOA.",
+    label: "Simulador & Recibo",
+    description: "Ajuste engarrafamento, demanda, extras, repita entrega e gere recibo PDF.",
     icon: Calculator,
   },
   {
@@ -49,7 +57,7 @@ const TABS: Array<{
 ];
 
 export function ClientWorkspace() {
-  const [activeTab, setActiveTab] = useState<ClientTab>("quote");
+  const [activeTab, setActiveTab] = useState<ClientTab>("quick");
   const currentTab = TABS.find((t) => t.id === activeTab) ?? TABS[0]!;
 
   return (
@@ -134,6 +142,9 @@ export function ClientWorkspace() {
 
       {/* Conteúdo focado da aba activa */}
       <div>
+        {activeTab === "quick" && (
+          <ClientQuickRide onOpenMultiStop={() => setActiveTab("multistop")} />
+        )}
         {activeTab === "quote" && <BookingPricingSimulator />}
         {activeTab === "multistop" && <MultiStopBuilder />}
         {activeTab === "chat" && (

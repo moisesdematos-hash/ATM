@@ -1,0 +1,259 @@
+"use client";
+
+import { useState } from "react";
+import dynamic from "next/dynamic";
+import {
+  CheckCircle2,
+  MapPin,
+  Power,
+  ShieldCheck,
+  XCircle,
+} from "lucide-react";
+import { LUANDA_ZONE_PRESETS } from "@/modules/service-areas/schemas";
+import { calculateHybridCommission } from "@/modules/payments/engine";
+import { evaluatePenaltyProtection } from "@/modules/penalty-protection/engine";
+import { formatAOA } from "@/shared/config/app";
+
+const LuandaRideMap = dynamic(
+  () => import("@/components/luanda-ride-map").then((m) => m.LuandaRideMap),
+  { ssr: false }
+);
+
+interface OfferItem {
+  code: string;
+  pickupZone: string;
+  destZone: string;
+  distanceKm: number;
+  durationMin: number;
+  grossAoa: number;
+  inDeclaredArea: boolean;
+}
+
+const OFFERS: readonly OfferItem[] = [
+  {
+    code: "CAO-2026-0512",
+    pickupZone: "Viana",
+    destZone: "Kilamba",
+    distanceKm: 19.4,
+    durationMin: 42,
+    grossAoa: 105000,
+    inDeclaredArea: true,
+  },
+  {
+    code: "CAO-2026-0518",
+    pickupZone: "Viana",
+    destZone: "Benfica",
+    distanceKm: 31.2,
+    durationMin: 64,
+    grossAoa: 148000,
+    inDeclaredArea: false,
+  },
+];
+
+const TRIP_STEPS = [
+  "A caminho da recolha",
+  "Cheguei à recolha",
+  "Carga recolhida",
+  "Cheguei ao destino",
+  "Concluir entrega (POD)",
+] as const;
+
+export function DriverQuickMode() {
+  const [isOnline, setIsOnline] = useState(true);
+  const [offerIdx, setOfferIdx] = useState(0);
+  const [tripStep, setTripStep] = useState<number | null>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [todayEarningsAoa, setTodayEarningsAoa] = useState(184000);
+
+  const offer = OFFERS[offerIdx % OFFERS.length]!;
+  const commission = calculateHybridCommission({
+    grossAmountAoa: offer.grossAoa,
+    subscriptionPlanCode: "transporter_pro",
+  });
+
+  const pickupPoint = LUANDA_ZONE_PRESETS[offer.pickupZone] ?? LUANDA_ZONE_PRESETS.Viana!;
+  const destPoint = LUANDA_ZONE_PRESETS[offer.destZone] ?? LUANDA_ZONE_PRESETS.Kilamba!;
+
+  function handleAccept() {
+    setTripStep(0);
+    setFeedback(`Viagem ${offer.code} aceite! Ganho líquido garantido: ${formatAOA(commission.netTransporterAmountAoa)}.`);
+  }
+
+  function handleRefuse() {
+    const decision = evaluatePenaltyProtection({
+      transporterId: "driver-demo",
+      bookingId: offer.code,
+      eventType: "refusal",
+      offerWasCompatible: offer.inDeclaredArea,
+      isVoluntaryExtensionOffer: !offer.inDeclaredArea,
+      reasonCode: offer.inDeclaredArea ? "unavailable_schedule" : "out_of_service_area",
+    });
+    setFeedback(`${decision.status === "protected_exempt" ? "0 penalização:" : "Registado:"} ${decision.decisionExplanation}`);
+    setOfferIdx((i) => i + 1);
+  }
+
+  function handleAdvanceStep() {
+    if (tripStep === null) return;
+    if (tripStep < TRIP_STEPS.length - 1) {
+      setTripStep(tripStep + 1);
+    } else {
+      setTodayEarningsAoa((prev) => prev + commission.netTransporterAmountAoa);
+      setTripStep(null);
+      setOfferIdx((i) => i + 1);
+      setFeedback(`Entrega concluída! +${formatAOA(commission.netTransporterAmountAoa)} adicionados aos ganhos de hoje.`);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Barra superior: Ficar Online / Offline + Ganhos do dia */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            Ganhos líquidos hoje
+          </p>
+          <p className="font-display text-2xl font-extrabold text-emerald-600">
+            {formatAOA(todayEarningsAoa)}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            setIsOnline((v) => !v);
+            setFeedback(null);
+          }}
+          className={`inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold text-white shadow-lg transition ${
+            isOnline
+              ? "bg-emerald-600 shadow-emerald-600/25 hover:bg-emerald-500"
+              : "bg-slate-700 hover:bg-slate-600"
+          }`}
+        >
+          <Power className="h-4 w-4" />
+          {isOnline ? "ONLINE (a receber)" : "FICAR ONLINE"}
+        </button>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-12">
+        {/* Mapa com a área declarada (círculo verde) */}
+        <div className="lg:col-span-7">
+          <LuandaRideMap
+            pickup={pickupPoint}
+            destination={isOnline ? destPoint : undefined}
+            serviceCenter={LUANDA_ZONE_PRESETS.Viana}
+            serviceRadiusKm={18}
+            heightClass="h-[280px] sm:h-[360px] lg:h-[420px]"
+          />
+        </div>
+
+        {/* Cartão de oferta / viagem passo a passo */}
+        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:col-span-5">
+          {!isOnline ? (
+            <div className="my-auto py-8 text-center">
+              <p className="font-display text-lg font-bold">Está Offline</p>
+              <p className="mt-1 text-xs text-slate-500">
+                Toque em <strong>FICAR ONLINE</strong> para receber ofertas dentro da
+                sua área declarada (Viana · 18 km).
+              </p>
+            </div>
+          ) : tripStep !== null ? (
+            <div className="space-y-4">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
+                Viagem activa · {offer.code}
+              </span>
+              <div>
+                <p className="font-display text-xl font-bold">
+                  {offer.pickupZone} → {offer.destZone}
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  Etapa {tripStep + 1}/{TRIP_STEPS.length} • Líquido garantido:{" "}
+                  <strong>{formatAOA(commission.netTransporterAmountAoa)}</strong>
+                </p>
+              </div>
+              <div className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                <div
+                  className="h-full rounded-full bg-emerald-600 transition-all"
+                  style={{ width: `${((tripStep + 1) / TRIP_STEPS.length) * 100}%` }}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={handleAdvanceStep}
+                className="w-full rounded-xl bg-emerald-600 px-5 py-4 text-sm font-bold text-white shadow-lg transition hover:bg-emerald-500"
+              >
+                {TRIP_STEPS[tripStep]}
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-xs text-slate-500">{offer.code}</span>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                    offer.inDeclaredArea
+                      ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300"
+                      : "bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-300"
+                  }`}
+                >
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  {offer.inDeclaredArea
+                    ? "Dentro da sua área"
+                    : "Extensão voluntária (0 penalização)"}
+                </span>
+              </div>
+
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  Ganho líquido (comissão já descontada)
+                </p>
+                <p className="mt-1 font-display text-3xl font-extrabold text-emerald-600">
+                  {formatAOA(commission.netTransporterAmountAoa)}
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  Bruto {formatAOA(commission.grossAmountAoa)} · Comissão{" "}
+                  {(commission.commissionRate * 100).toFixed(0)}% (
+                  {formatAOA(commission.commissionAmountAoa)})
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs dark:border-slate-800 dark:bg-slate-950">
+                <p className="flex items-center gap-1.5 font-semibold">
+                  <MapPin className="h-3.5 w-3.5 text-orange-600" />
+                  {offer.pickupZone} → {offer.destZone}
+                </p>
+                <p className="mt-1 text-slate-500">
+                  {offer.distanceKm} km · ~{offer.durationMin} min com trânsito
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleRefuse}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 py-3.5 text-sm font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                >
+                  <XCircle className="h-4 w-4 text-red-500" />
+                  RECUSAR
+                </button>
+                <button
+                  type="button"
+                  onClick={handleAccept}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-600/20 hover:bg-emerald-500"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  ACEITAR
+                </button>
+              </div>
+            </div>
+          )}
+
+          {feedback && (
+            <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300">
+              {feedback}
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

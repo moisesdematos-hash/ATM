@@ -6,9 +6,11 @@ import {
   Brain,
   MapPin,
   MessageSquare,
+  Power,
   ShieldCheck,
   Truck,
 } from "lucide-react";
+import { DriverQuickMode } from "@/components/driver-quick-mode";
 import { ServiceAreaManager } from "@/components/service-area-manager";
 import { PenaltyProtectionPanel } from "@/components/penalty-protection-panel";
 import { BookingChatPanel } from "@/components/booking-chat-panel";
@@ -16,7 +18,7 @@ import { TransporterIntelligencePanel } from "@/components/transporter-intellige
 import { TransporterIncentivesPanel } from "@/components/transporter-incentives-panel";
 import { TransporterOnboardingPanel } from "@/components/transporter-onboarding-panel";
 
-type TransporterTab = "areas" | "protection" | "chat" | "incentives" | "intelligence" | "fleet";
+type TransporterTab = "quick" | "areas" | "protection" | "chat" | "incentives" | "intelligence" | "fleet";
 
 const TABS: Array<{
   id: TransporterTab;
@@ -24,6 +26,13 @@ const TABS: Array<{
   description: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
+  {
+    id: "quick",
+    label: "Modo Rápido",
+    description:
+      "Fique online, veja o ganho líquido em AOA e aceite ou recuse em 1 toque.",
+    icon: Power,
+  },
   {
     id: "areas",
     label: "Áreas de Serviço",
@@ -69,7 +78,7 @@ const TABS: Array<{
 ];
 
 export function TransporterWorkspace() {
-  const [activeTab, setActiveTab] = useState<TransporterTab>("areas");
+  const [activeTab, setActiveTab] = useState<TransporterTab>("quick");
   const currentTab = TABS.find((t) => t.id === activeTab) ?? TABS[0]!;
 
   return (
@@ -156,6 +165,7 @@ export function TransporterWorkspace() {
 
       {/* Conteúdo focado da aba activa */}
       <div>
+        {activeTab === "quick" && <DriverQuickMode />}
         {activeTab === "areas" && <ServiceAreaManager />}
         {activeTab === "protection" && <PenaltyProtectionPanel />}
         {activeTab === "chat" && (
