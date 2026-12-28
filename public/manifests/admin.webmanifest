@@ -1,0 +1,19 @@
+{
+  "id": "/admin",
+  "name": "CargaAO Admin",
+  "short_name": "Carga Admin",
+  "description": "Consola operacional administrativa com 10 abas: cadastros, documentos, penalizações, rotas, mediação e financeiro.",
+  "start_url": "/admin",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#090b0e",
+  "theme_color": "#7c3aed",
+  "lang": "pt-AO",
+  "orientation": "any",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

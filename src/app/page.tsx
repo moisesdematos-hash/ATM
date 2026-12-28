@@ -154,6 +154,9 @@ export default function HomePage() {
             <a href="#faq" className="transition hover:text-[var(--ed-ink)]">
               FAQ
             </a>
+            <Link href="/baixar" className="font-semibold text-[#EA580C] transition hover:text-orange-400">
+              Baixar Apps
+            </Link>
           </nav>
 
           <div className="flex items-center gap-2.5">
@@ -574,6 +577,7 @@ export default function HomePage() {
               <li><Link href="/transportador" className="hover:text-[var(--ed-ink)]">Aplicação do Transportador</Link></li>
               <li><Link href="/empresa" className="hover:text-[var(--ed-ink)]">Portal Empresarial</Link></li>
               <li><Link href="/admin" className="hover:text-[var(--ed-ink)]">Consola Administrativa</Link></li>
+              <li><Link href="/baixar" className="font-semibold text-[#EA580C] hover:text-orange-400">Baixar Apps (PWA)</Link></li>
             </ul>
           </div>
           <div>
