@@ -4,10 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import {
+  Activity,
+  Bell,
   Bot,
   Check,
   Copy,
   Download,
+  LayoutDashboard,
+  MapPin,
   Maximize2,
   Mic,
   MicOff,
@@ -15,6 +19,7 @@ import {
   Send,
   Sparkles,
   Trash2,
+  Wallet,
   X,
 } from "lucide-react";
 
@@ -176,6 +181,7 @@ export function PlatformAssistantWidget() {
   const [listening, setListening] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [idleRoll, setIdleRoll] = useState(false);
+  const [pushStatus, setPushStatus] = useState<"idle" | "granted" | "denied">("idle");
   const listRef = useRef<HTMLDivElement | null>(null);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
 
@@ -367,6 +373,47 @@ export function PlatformAssistantWidget() {
     rec.start();
   }
 
+  async function enablePushNotifications() {
+    if (typeof window === "undefined" || !("Notification" in window)) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `push-${Date.now()}`,
+          role: "assistant",
+          content:
+            "Este browser não suporta Notificações Push nativas. Os alertas continuam visíveis dentro do CargaAO.",
+          provider: "sistema",
+          createdAt: new Date().toISOString(),
+        },
+      ]);
+      return;
+    }
+
+    const permission = await Notification.requestPermission();
+    setPushStatus(permission === "granted" ? "granted" : "denied");
+
+    if (permission === "granted") {
+      new Notification("CargaAO — Alertas Activados", {
+        body: "Receberá avisos de status de viagem, incidentes e oportunidades de incentivo em Luanda.",
+        icon: "/icons/icon-192.png",
+      });
+    }
+
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `push-${Date.now()}`,
+        role: "assistant",
+        content:
+          permission === "granted"
+            ? "Notificações Push activadas! Enviámos um alerta de teste para confirmar."
+            : "Permissão de Notificações Push recusada no browser. Pode activar nas definições do site quando quiser.",
+        provider: "sistema",
+        createdAt: new Date().toISOString(),
+      },
+    ]);
+  }
+
   const quickPrompts = getQuickPromptsForPath(pathname);
 
   return (
@@ -391,10 +438,10 @@ export function PlatformAssistantWidget() {
         <section
           role="dialog"
           aria-label="Assistente Inteligente CargaAO"
-          className={`fixed bottom-4 right-4 z-50 flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 ${
+          className={`fixed z-50 flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 ${
             expanded
-              ? "inset-4 sm:inset-auto sm:bottom-5 sm:right-5 sm:h-[640px] sm:w-[560px]"
-              : "h-[520px] w-[calc(100vw-2rem)] sm:w-[390px]"
+              ? "inset-2 max-h-[calc(100dvh-1rem)] sm:inset-auto sm:bottom-5 sm:right-5 sm:h-[640px] sm:w-[560px]"
+              : "inset-x-2 bottom-2 top-16 max-h-[calc(100dvh-4.5rem)] sm:inset-auto sm:bottom-5 sm:right-5 sm:h-[540px] sm:w-[400px]"
           }`}
         >
           {/* Cabeçalho com superpoderes */}
@@ -468,6 +515,70 @@ export function PlatformAssistantWidget() {
                 {nav.label}
               </Link>
             ))}
+          </div>
+
+          {/* Barra dos 5 superpoderes */}
+          <div className="grid grid-cols-5 gap-1 border-b border-slate-100 bg-slate-50/70 px-2.5 py-1.5 text-[10px] font-semibold dark:border-slate-800 dark:bg-slate-950/60">
+            <button
+              type="button"
+              onClick={() =>
+                sendPrompt(
+                  "Dá-me o resumo executivo da consola administrativa (pedidos activos, frotas e finanças em AOA) e indica o link /admin."
+                )
+              }
+              className="inline-flex flex-col items-center gap-0.5 rounded-lg py-1 text-slate-600 hover:bg-orange-600/10 hover:text-orange-600 dark:text-slate-300"
+            >
+              <LayoutDashboard className="h-3.5 w-3.5" />
+              Admin
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                sendPrompt(
+                  "Mostra a visão de GPS em tempo real da frota em Luanda, coordenadas, estado de cada veículo e se há algum desvio."
+                )
+              }
+              className="inline-flex flex-col items-center gap-0.5 rounded-lg py-1 text-slate-600 hover:bg-orange-600/10 hover:text-orange-600 dark:text-slate-300"
+            >
+              <MapPin className="h-3.5 w-3.5" />
+              GPS
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                sendPrompt(
+                  "Faz a análise preditiva para agora em Luanda: procura, risco de atrasos, gargalos e sugestões de ajuste de rota."
+                )
+              }
+              className="inline-flex flex-col items-center gap-0.5 rounded-lg py-1 text-slate-600 hover:bg-orange-600/10 hover:text-orange-600 dark:text-slate-300"
+            >
+              <Activity className="h-3.5 w-3.5" />
+              Prever
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                sendPrompt(
+                  "Apresenta o estado financeiro, liquidação e reconciliação exacta (bruto = comissão + líquido) em AOA."
+                )
+              }
+              className="inline-flex flex-col items-center gap-0.5 rounded-lg py-1 text-slate-600 hover:bg-orange-600/10 hover:text-orange-600 dark:text-slate-300"
+            >
+              <Wallet className="h-3.5 w-3.5" />
+              Pagar
+            </button>
+            <button
+              type="button"
+              onClick={enablePushNotifications}
+              className={`inline-flex flex-col items-center gap-0.5 rounded-lg py-1 transition ${
+                pushStatus === "granted"
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : "text-slate-600 hover:bg-orange-600/10 hover:text-orange-600 dark:text-slate-300"
+              }`}
+            >
+              <Bell className="h-3.5 w-3.5" />
+              {pushStatus === "granted" ? "Activo" : "Push"}
+            </button>
           </div>
 
           {/* Lista de mensagens */}
@@ -567,7 +678,7 @@ export function PlatformAssistantWidget() {
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               placeholder="Pergunte sobre veículos, preços, zonas..."
-              className="flex-1 rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-xs focus:border-orange-500 focus:outline-none dark:border-slate-700"
+              className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-base focus:border-orange-500 focus:outline-none dark:border-slate-700 sm:text-xs"
             />
             <button
               type="submit"

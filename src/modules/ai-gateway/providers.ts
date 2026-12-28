@@ -1,6 +1,10 @@
 import { z } from "zod";
 import type { AIRecommendationMeta } from "@/modules/ai-gateway/engine";
 import { VEHICLE_CATALOG } from "@/modules/vehicles/catalog";
+import {
+  buildLiveOperationsSnapshot,
+  formatSnapshotForPrompt,
+} from "@/modules/ai-gateway/tools";
 
 export type AIProviderName = "groq" | "gemini" | "openrouter" | "local_fallback";
 
@@ -54,6 +58,7 @@ const CATALOG_SUMMARY = VEHICLE_CATALOG.map(
 ).join("\n");
 
 function buildPlatformSystemPrompt(currentPath?: string): string {
+  const snapshotText = formatSnapshotForPrompt(buildLiveOperationsSnapshot());
   return `És o Assistente Oficial do CargaAO (Plataforma Inteligente de Transporte de Cargas e Logística Multidestino de Angola, lançamento inicial em Luanda).
 Responde SEMPRE em português de Angola (pt-AO), de forma objectiva, clara e útil.
 Usa Kwanza (AOA) e fuso horário Africa/Luanda.
@@ -79,7 +84,9 @@ CONHECIMENTO OFICIAL DA PLATAFORMA:
 - Catálogo oficial (18 categorias):
 ${CATALOG_SUMMARY}
 - Zonas de referência em Luanda: Porto de Luanda, Viana, Talatona, Benfica, Kilamba, Cacuaco, Cazenga.
-- Página actual do utilizador: ${currentPath ?? "desconhecida"}.`;
+- Página actual do utilizador: ${currentPath ?? "desconhecida"}.
+
+${snapshotText}`;
 }
 
 export function getEnvAIConfig(): AIProviderConfig {
