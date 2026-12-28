@@ -343,6 +343,16 @@ export default function LoginPage() {
             </>
           )}
         </form>
+
+        <p className="mt-5 text-center text-xs text-slate-500 dark:text-slate-400">
+          Ainda não tem conta?{" "}
+          <Link
+            href="/registo"
+            className="font-semibold text-orange-600 underline underline-offset-2 hover:text-orange-500"
+          >
+            Criar conta (Cliente, Motorista ou Empresa)
+          </Link>
+        </p>
       </div>
     </div>
   );
