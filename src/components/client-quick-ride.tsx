@@ -20,11 +20,11 @@ import {
 } from "@/modules/map-hazards/catalog";
 import {
   getCategoryImage,
-  VEHICLE_CATALOG,
   VEHICLE_GROUPS,
   VEHICLE_GROUP_LABELS,
   type VehicleGroup,
 } from "@/modules/vehicles/catalog";
+import { useManagedCatalog } from "@/modules/vehicles/store";
 import { LUANDA_ZONE_PRESETS, type GeoPoint } from "@/modules/service-areas/schemas";
 import { calculateDistanceKm } from "@/modules/geofencing/engine";
 import { calculateSmartPrice } from "@/modules/pricing/engine";
@@ -43,6 +43,40 @@ const GROUP_LETTERS: Record<VehicleGroup, string> = {
   lifting_equipment: "D",
 };
 
+const DRIVER_PROFILES_BY_GROUP: Record<
+  VehicleGroup,
+  { driver: string; rating: string; plate: string; brand: string; phone: string }
+> = {
+  commercial_transport: {
+    driver: "Mateus Domingos",
+    rating: "4.9",
+    plate: "LD-48-21-BG",
+    brand: "Mercedes-Benz",
+    phone: "+244 923 410 220",
+  },
+  container_transport: {
+    driver: "António Sebastião",
+    rating: "4.8",
+    plate: "LD-72-14-CA",
+    brand: "Volvo FH",
+    phone: "+244 924 881 510",
+  },
+  specialized_transport: {
+    driver: "José Kiala",
+    rating: "4.9",
+    plate: "LD-31-90-EF",
+    brand: "Scania",
+    phone: "+244 923 704 118",
+  },
+  lifting_equipment: {
+    driver: "Carlos Nogueira",
+    rating: "5.0",
+    plate: "LD-15-63-AD",
+    brand: "Toyota",
+    phone: "+244 926 112 904",
+  },
+};
+
 const ZONE_NAMES = Object.keys(LUANDA_ZONE_PRESETS);
 
 const NEARBY_VEHICLES: NearbyVehiclePin[] = [
@@ -58,6 +92,7 @@ interface ClientQuickRideProps {
 }
 
 export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
+  const { activeCatalog } = useManagedCatalog();
   const [pickupZone, setPickupZone] = useState("Viana");
   const [pickupAddress, setPickupAddress] = useState("");
   const [destZone, setDestZone] = useState("Talatona");
@@ -123,23 +158,52 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
   );
   const durationMin = Math.max(15, Math.round((distanceKm / 26) * 60));
 
-  const quotes = VEHICLE_CATALOG.map((cat) => ({
-    cat,
-    quote: calculateSmartPrice({
-      vehicleCategorySlug: cat.slug,
-      distanceKm,
-      estimatedDurationMin: durationMin,
-      trafficLevel: "moderate",
-      demandLevel: "normal",
-      stopsCount: 1,
-      estimatedWaitingMin: 0,
-      urgency: "normal",
-      unloadComplexity: "standard",
-      extraHelpersCount: 0,
-      includeInsuranceAddon: false,
-      estimatedTollsAoa: 0,
-    }),
-  }));
+  const quotes = activeCatalog.map((cat) => {
+    try {
+      const q = calculateSmartPrice({
+        vehicleCategorySlug: cat.slug,
+        distanceKm,
+        estimatedDurationMin: durationMin,
+        trafficLevel: "moderate",
+        demandLevel: "normal",
+        stopsCount: 1,
+        estimatedWaitingMin: 0,
+        urgency: "normal",
+        unloadComplexity: "standard",
+        extraHelpersCount: 0,
+        includeInsuranceAddon: false,
+        estimatedTollsAoa: 0,
+      });
+      // Reflecte imediatamente edições de tarifa feitas no Painel Admin
+      const distancePart = Math.round(distanceKm * cat.pricePerKmAoa);
+      const durationPart = q.durationPriceAoa;
+      const trafficPart = Math.round((cat.basePriceAoa + distancePart + durationPart) * 0.1);
+      return {
+        cat,
+        quote: {
+          ...q,
+          basePriceAoa: cat.basePriceAoa,
+          distancePriceAoa: distancePart,
+          trafficAdjustmentAoa: trafficPart,
+          totalPriceAoa: cat.basePriceAoa + distancePart + durationPart + trafficPart,
+        },
+      };
+    } catch {
+      const distancePart = Math.round(distanceKm * cat.pricePerKmAoa);
+      const durationPart = durationMin * 200;
+      const trafficPart = Math.round((cat.basePriceAoa + distancePart + durationPart) * 0.1);
+      return {
+        cat,
+        quote: {
+          totalPriceAoa: cat.basePriceAoa + distancePart + durationPart + trafficPart,
+          basePriceAoa: cat.basePriceAoa,
+          distancePriceAoa: distancePart,
+          durationPriceAoa: durationPart,
+          trafficAdjustmentAoa: trafficPart,
+        },
+      };
+    }
+  });
 
   const groupedQuotes = VEHICLE_GROUPS.map((group) => ({
     group,
@@ -505,23 +569,83 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
           Pedir {selectedEntry.cat.name} — {formatAOA(selectedEntry.quote.totalPriceAoa)}
         </button>
 
-        {confirmedCode && (
-          <div className="flex items-start gap-2 rounded-xl border border-emerald-400/50 bg-emerald-50 p-3 text-xs text-emerald-900 dark:border-emerald-600/40 dark:bg-emerald-950/40 dark:text-emerald-200">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-            <div>
-              <p className="font-bold">Pedido solicitado ({confirmedCode})</p>
-              <p className="mt-0.5 opacity-90">
-                Preço bloqueado: {formatAOA(selectedEntry.quote.totalPriceAoa)}. A
-                procurar transportador compatível na rota:
-              </p>
-              <p className="mt-1 opacity-90">
+        {confirmedCode && (() => {
+          const assigned = DRIVER_PROFILES_BY_GROUP[selectedEntry.cat.group];
+          const tonnage =
+            selectedEntry.cat.capacityLabel ??
+            `${(selectedEntry.cat.minCapacityKg / 1000).toFixed(1)}–${(selectedEntry.cat.maxCapacityKg / 1000).toFixed(0)} t`;
+          return (
+            <div className="space-y-3 rounded-xl border border-emerald-400/60 bg-emerald-50 p-3.5 text-xs text-emerald-950 dark:border-emerald-600/40 dark:bg-emerald-950/40 dark:text-emerald-100">
+              <div className="flex items-start gap-2">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                <div>
+                  <p className="font-bold">Pedido aceite ({confirmedCode})</p>
+                  <p className="text-[11px] opacity-85">
+                    Preço bloqueado: <strong>{formatAOA(selectedEntry.quote.totalPriceAoa)}</strong>
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3 rounded-lg border border-emerald-200 bg-white p-2.5 dark:border-emerald-800/60 dark:bg-slate-900">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={getCategoryImage(selectedEntry.cat)}
+                  alt={selectedEntry.cat.name}
+                  className="h-12 w-20 shrink-0 rounded-md object-cover"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-bold text-slate-900 dark:text-white">
+                    {selectedEntry.cat.name}
+                  </p>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                    Motorista: <strong>{assigned.driver}</strong> · ★ {assigned.rating}
+                  </p>
+                </div>
+              </div>
+
+              <dl className="grid grid-cols-2 gap-2 rounded-lg border border-emerald-200/80 bg-white/80 p-2.5 text-[11px] dark:border-emerald-800/50 dark:bg-slate-900/70">
+                <div>
+                  <dt className="text-[9px] font-semibold uppercase tracking-wider text-slate-500">
+                    Matrícula
+                  </dt>
+                  <dd className="font-mono font-bold text-slate-900 dark:text-white">
+                    {assigned.plate}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[9px] font-semibold uppercase tracking-wider text-slate-500">
+                    Marca
+                  </dt>
+                  <dd className="font-semibold text-slate-900 dark:text-white">
+                    {assigned.brand}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[9px] font-semibold uppercase tracking-wider text-slate-500">
+                    Tonelagem
+                  </dt>
+                  <dd className="font-mono font-semibold text-slate-900 dark:text-white">
+                    {tonnage}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[9px] font-semibold uppercase tracking-wider text-slate-500">
+                    Contacto
+                  </dt>
+                  <dd className="font-mono text-slate-900 dark:text-white">
+                    {assigned.phone}
+                  </dd>
+                </div>
+              </dl>
+
+              <p className="text-[11px] leading-relaxed opacity-90">
                 <strong>Origem:</strong> {pickupLabel}
                 <br />
                 <strong>Destino:</strong> {destLabel}
               </p>
             </div>
-          </div>
-        )}
+          );
+        })()}
       </div>
     </div>
   );

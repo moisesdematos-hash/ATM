@@ -170,6 +170,28 @@ export function DriverQuickMode() {
                   <strong>{formatAOA(commission.netTransporterAmountAoa)}</strong>
                 </p>
               </div>
+              <dl className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] dark:border-slate-700 dark:bg-slate-950">
+                <div>
+                  <dt className="text-[9px] uppercase tracking-wider text-slate-500">Motorista</dt>
+                  <dd className="font-bold">Mateus Domingos</dd>
+                </div>
+                <div>
+                  <dt className="text-[9px] uppercase tracking-wider text-slate-500">Matrícula</dt>
+                  <dd className="font-mono font-bold">LD-48-21-BG</dd>
+                </div>
+                <div>
+                  <dt className="text-[9px] uppercase tracking-wider text-slate-500">Marca</dt>
+                  <dd className="font-semibold">Mercedes-Benz</dd>
+                </div>
+                <div>
+                  <dt className="text-[9px] uppercase tracking-wider text-slate-500">Modelo</dt>
+                  <dd className="font-semibold">Camião de caixa aberta</dd>
+                </div>
+                <div className="col-span-2">
+                  <dt className="text-[9px] uppercase tracking-wider text-slate-500">Tonelagem</dt>
+                  <dd className="font-mono font-semibold">3 t (carga útil)</dd>
+                </div>
+              </dl>
               <div className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
                 <div
                   className="h-full rounded-full bg-emerald-600 transition-all"

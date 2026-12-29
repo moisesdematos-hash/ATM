@@ -4,20 +4,21 @@ import { useState } from "react";
 import { formatAOA } from "@/shared/config/app";
 import {
   CATALOG_ANGOLA_NOTE,
-  getCategoriesByGroup,
   getCategoryImage,
   VEHICLE_GROUPS,
   VEHICLE_GROUP_LABELS,
   type VehicleGroup,
 } from "@/modules/vehicles/catalog";
+import { useManagedCatalog } from "@/modules/vehicles/store";
 
 export function VehicleCatalogBrowser() {
+  const { activeCatalog } = useManagedCatalog();
   const [activeGroup, setActiveGroup] = useState<VehicleGroup | "all">("all");
 
   const categories =
     activeGroup === "all"
-      ? getCategoriesByGroup()
-      : getCategoriesByGroup(activeGroup);
+      ? activeCatalog
+      : activeCatalog.filter((c) => c.group === activeGroup);
 
   return (
     <div className="space-y-5">
@@ -31,7 +32,7 @@ export function VehicleCatalogBrowser() {
               : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
           }`}
         >
-          Todos ({getCategoriesByGroup().length})
+          Todos ({activeCatalog.length})
         </button>
         {VEHICLE_GROUPS.map((group) => (
           <button
@@ -44,7 +45,7 @@ export function VehicleCatalogBrowser() {
                 : "bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
             }`}
           >
-            {VEHICLE_GROUP_LABELS[group]} ({getCategoriesByGroup(group).length})
+            {VEHICLE_GROUP_LABELS[group]} ({activeCatalog.filter((c) => c.group === group).length})
           </button>
         ))}
       </div>

@@ -19,7 +19,6 @@ import {
   XCircle,
 } from "lucide-react";
 import { PLATFORM_MODULES } from "@/shared/config/modules";
-import { VEHICLE_CATALOG, VEHICLE_GROUP_LABELS } from "@/modules/vehicles/catalog";
 import { BOOKING_STATUS_LABELS } from "@/shared/domain/booking-lifecycle";
 import { calculateHybridCommission } from "@/modules/payments/engine";
 import { SUBSCRIPTION_PLANS, type SubscriptionPlanCode } from "@/modules/subscriptions/plans";
@@ -27,6 +26,7 @@ import { assessDelayRisk, detectBookingAnomaly } from "@/modules/ai-gateway/engi
 import { INITIAL_INCENTIVE_CAMPAIGNS } from "@/modules/incentives/engine";
 import { formatAOA, formatLuandaDateTime } from "@/shared/config/app";
 import { BookingChatPanel } from "@/components/booking-chat-panel";
+import { AdminFleetManager } from "@/components/admin-fleet-manager";
 
 type AdminTab =
   | "overview"
@@ -127,9 +127,6 @@ export function AdminOperationsConsole() {
   const [docs, setDocs] = useState<DocItem[]>(INITIAL_DOCS);
   const [penalties, setPenalties] = useState<PenaltyReviewItem[]>(INITIAL_PENALTIES);
   const [orders, setOrders] = useState<ManagedOrder[]>(INITIAL_ORDERS);
-  const [tariffs, setTariffs] = useState(() =>
-    VEHICLE_CATALOG.map((cat) => ({ ...cat }))
-  );
   const [auditLogs, setAuditLogs] = useState<AuditEntry[]>([
     {
       id: "aud-init",
@@ -225,17 +222,6 @@ export function AdminOperationsConsole() {
       "admin_resolve_stop",
       code,
       "Paragem pendente resolvida administrativamente com registo de auditoria — pedido global finalizado."
-    );
-  }
-
-  function adjustBasePrice(slug: string, delta: number) {
-    setTariffs((prev) =>
-      prev.map((t) => {
-        if (t.slug !== slug) return t;
-        const next = Math.max(5000, t.basePriceAoa + delta);
-        pushAudit("vehicles", "tariff_adjusted", t.name, `Tarifa base ajustada de ${formatAOA(t.basePriceAoa)} para ${formatAOA(next)}.`);
-        return { ...t, basePriceAoa: next };
-      })
     );
   }
 
@@ -625,51 +611,7 @@ export function AdminOperationsConsole() {
       )}
 
       {/* FROTA & TARIFAS */}
-      {activeTab === "fleet" && (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 bg-slate-50 uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-950/60">
-                <tr>
-                  <th className="px-4 py-3 font-semibold">Categoria</th>
-                  <th className="px-4 py-3 font-semibold">Grupo</th>
-                  <th className="px-4 py-3 font-semibold">Base (AOA)</th>
-                  <th className="px-4 py-3 font-semibold">Por km</th>
-                  <th className="px-4 py-3 font-semibold">Ajustar Base</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {tariffs.map((t) => (
-                  <tr key={t.slug}>
-                    <td className="px-4 py-2.5 font-medium">{t.name}</td>
-                    <td className="px-4 py-2.5 text-slate-500">{VEHICLE_GROUP_LABELS[t.group]}</td>
-                    <td className="px-4 py-2.5 font-semibold">{formatAOA(t.basePriceAoa)}</td>
-                    <td className="px-4 py-2.5">{formatAOA(t.pricePerKmAoa)}</td>
-                    <td className="px-4 py-2.5">
-                      <div className="flex gap-1">
-                        <button
-                          type="button"
-                          onClick={() => adjustBasePrice(t.slug, -5000)}
-                          className="rounded border border-slate-300 px-2 py-0.5 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
-                        >
-                          -5k
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => adjustBasePrice(t.slug, 5000)}
-                          className="rounded border border-slate-300 px-2 py-0.5 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
-                        >
-                          +5k
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+      {activeTab === "fleet" && <AdminFleetManager onAudit={pushAudit} />}
 
       {/* FINANCEIRO & RECONCILIAÇÃO */}
       {activeTab === "finance" && (
