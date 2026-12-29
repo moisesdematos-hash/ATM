@@ -111,9 +111,17 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
     setConfirmedCode(null);
     setQuantities((prev) => {
       const current = prev[slug] ?? 1;
-      const next = Math.min(20, Math.max(1, current + delta));
+      const next = Math.min(200, Math.max(1, current + delta));
       return { ...prev, [slug]: next };
     });
+  }
+
+  function setQtyValue(slug: string, raw: string) {
+    setSelectedSlug(slug);
+    setConfirmedCode(null);
+    const parsed = Math.floor(Number(raw));
+    const next = Number.isFinite(parsed) ? Math.min(200, Math.max(1, parsed)) : 1;
+    setQuantities((prev) => ({ ...prev, [slug]: next }));
   }
   const [gpsStatus, setGpsStatus] = useState<string | null>(null);
   const [confirmedCode, setConfirmedCode] = useState<string | null>(null);
@@ -579,9 +587,15 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
                         >
                           −
                         </button>
-                        <span className="min-w-[20px] text-center font-mono text-[11px] font-bold">
-                          {qty}
-                        </span>
+                        <input
+                          type="number"
+                          min={1}
+                          max={200}
+                          value={qty}
+                          onChange={(e) => setQtyValue(cat.slug, e.target.value)}
+                          aria-label={`Quantidade de unidades de ${cat.name} (1 a 200)`}
+                          className="h-5 w-10 rounded bg-white text-center font-mono text-[11px] font-bold text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500 dark:bg-slate-800 dark:text-white"
+                        />
                         <button
                           type="button"
                           aria-label={`Aumentar unidades de ${cat.name}`}
