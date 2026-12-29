@@ -99,7 +99,22 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
   const [destAddress, setDestAddress] = useState("");
   const [customPickup, setCustomPickup] = useState<GeoPoint | null>(null);
   const [selectedSlug, setSelectedSlug] = useState<string>("open-bed-truck");
+  const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [activeGroup, setActiveGroup] = useState<VehicleGroup>("commercial_transport");
+
+  function getQty(slug: string): number {
+    return quantities[slug] ?? 1;
+  }
+
+  function changeQty(slug: string, delta: number) {
+    setSelectedSlug(slug);
+    setConfirmedCode(null);
+    setQuantities((prev) => {
+      const current = prev[slug] ?? 1;
+      const next = Math.min(20, Math.max(1, current + delta));
+      return { ...prev, [slug]: next };
+    });
+  }
   const [gpsStatus, setGpsStatus] = useState<string | null>(null);
   const [confirmedCode, setConfirmedCode] = useState<string | null>(null);
   const [hazards, setHazards] = useState<RoadHazard[]>(LUANDA_SEED_HAZARDS);
@@ -215,6 +230,8 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
     groupedQuotes.find((g) => g.group === activeGroup) ?? groupedQuotes[0]!;
 
   const selectedEntry = quotes.find((q) => q.cat.slug === selectedSlug) ?? quotes[0]!;
+  const selectedQty = getQty(selectedEntry.cat.slug);
+  const selectedTotalAoa = selectedEntry.quote.totalPriceAoa * selectedQty;
 
   function handleUseGps() {
     if (!navigator.geolocation) {
@@ -518,15 +535,16 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
             <div className="max-h-[260px] space-y-2 overflow-y-auto p-2">
               {activeSection.items.map(({ cat, quote }) => {
                 const isSelected = cat.slug === selectedEntry.cat.slug;
+                const qty = getQty(cat.slug);
+                const lineTotal = quote.totalPriceAoa * qty;
                 return (
-                  <button
+                  <div
                     key={cat.slug}
-                    type="button"
                     onClick={() => {
                       setSelectedSlug(cat.slug);
                       setConfirmedCode(null);
                     }}
-                    className={`flex w-full items-center gap-3 rounded-xl border bg-white p-2 text-left transition dark:bg-slate-900 ${
+                    className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl border bg-white p-2 text-left transition dark:bg-slate-900 ${
                       isSelected
                         ? "border-orange-500 ring-1 ring-orange-500 dark:bg-orange-500/10"
                         : "border-slate-200/80 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700"
@@ -548,11 +566,46 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
                           {cat.capacityLabel ?? `${(cat.maxCapacityKg / 1000).toFixed(0)} t`}
                         </span>
                       </p>
+                      {/* Selector de unidades */}
+                      <div
+                        className="mt-1.5 inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-950"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <button
+                          type="button"
+                          aria-label={`Diminuir unidades de ${cat.name}`}
+                          onClick={() => changeQty(cat.slug, -1)}
+                          className="flex h-5 w-5 items-center justify-center rounded bg-white text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-100"
+                        >
+                          −
+                        </button>
+                        <span className="min-w-[20px] text-center font-mono text-[11px] font-bold">
+                          {qty}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={`Aumentar unidades de ${cat.name}`}
+                          onClick={() => changeQty(cat.slug, 1)}
+                          className="flex h-5 w-5 items-center justify-center rounded bg-white text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-100"
+                        >
+                          +
+                        </button>
+                        <span className="pr-1 text-[9px] font-medium text-slate-500">
+                          {qty === 1 ? "unid." : "unids."}
+                        </span>
+                      </div>
                     </div>
-                    <p className="shrink-0 font-mono text-xs font-extrabold text-orange-600">
-                      {formatAOA(quote.totalPriceAoa)}
-                    </p>
-                  </button>
+                    <div className="shrink-0 text-right">
+                      <p className="font-mono text-xs font-extrabold text-orange-600">
+                        {formatAOA(lineTotal)}
+                      </p>
+                      {qty > 1 && (
+                        <p className="font-mono text-[9px] text-slate-500">
+                          {qty}× {formatAOA(quote.totalPriceAoa)}
+                        </p>
+                      )}
+                    </div>
+                  </div>
                 );
               })}
             </div>
@@ -566,7 +619,8 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
           className="mt-auto inline-flex w-full items-center justify-center gap-2 rounded-xl bg-orange-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-orange-600/20 transition hover:bg-orange-500"
         >
           <Truck className="h-4 w-4" />
-          Pedir {selectedEntry.cat.name} — {formatAOA(selectedEntry.quote.totalPriceAoa)}
+          Pedir {selectedQty > 1 ? `${selectedQty}× ` : ""}
+          {selectedEntry.cat.name} — {formatAOA(selectedTotalAoa)}
         </button>
 
         {confirmedCode && (() => {
@@ -581,7 +635,8 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
                 <div>
                   <p className="font-bold">Pedido aceite ({confirmedCode})</p>
                   <p className="text-[11px] opacity-85">
-                    Preço bloqueado: <strong>{formatAOA(selectedEntry.quote.totalPriceAoa)}</strong>
+                    Preço bloqueado: <strong>{formatAOA(selectedTotalAoa)}</strong>{" "}
+                    ({selectedQty} {selectedQty === 1 ? "unidade" : "unidades"})
                   </p>
                 </div>
               </div>
