@@ -113,17 +113,17 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
   }
 
   return (
-    <div className="grid gap-5 lg:grid-cols-12">
+    <div className="grid w-full max-w-full min-w-0 gap-5 lg:grid-cols-12">
       {/* Mapa grande no topo (mobile) / esquerda (desktop) */}
-      <div className="space-y-3 lg:col-span-7">
-        <div className="relative">
+      <div className="min-w-0 space-y-3 lg:col-span-7">
+        <div className="relative w-full min-w-0 overflow-hidden rounded-2xl">
           <LuandaRideMap
             pickup={pickup}
             destination={destination}
             nearbyVehicles={NEARBY_VEHICLES}
             heightClass="h-[290px] sm:h-[380px] lg:h-[480px]"
           />
-          <div className="pointer-events-none absolute left-3 top-3 z-[400] inline-flex items-center gap-1.5 rounded-full bg-slate-950/80 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur">
+          <div className="pointer-events-none absolute right-3 top-3 z-[400] inline-flex items-center gap-1.5 rounded-full bg-slate-950/85 px-3 py-1 text-[11px] font-semibold text-white shadow backdrop-blur">
             <span className="h-2 w-2 rounded-full bg-emerald-400" />
             {NEARBY_VEHICLES.length} veículos disponíveis perto
           </div>
@@ -139,7 +139,7 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
       </div>
 
       {/* Painel estilo mobilidade urbana (direita no desktop, logo abaixo no telefone) */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5 lg:col-span-5">
+      <div className="flex min-w-0 max-w-full flex-col gap-4 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5 lg:col-span-5">
         {/* Localização actual & Ir para */}
         <div className="space-y-2.5">
           <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 dark:border-slate-700 dark:bg-slate-950">
@@ -211,11 +211,11 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
         </div>
 
         {/* Modelos de transporte (horizontal no mobile, lista compacta no desktop) */}
-        <div className="space-y-2">
+        <div className="min-w-0 space-y-2">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
             Escolha o transporte
           </p>
-          <div className="flex gap-2.5 overflow-x-auto pb-1 lg:max-h-[250px] lg:flex-col lg:overflow-y-auto lg:overflow-x-visible">
+          <div className="flex w-full min-w-0 max-w-full gap-2.5 overflow-x-auto pb-2 lg:max-h-[250px] lg:flex-col lg:overflow-y-auto lg:overflow-x-visible">
             {quotes.map(({ cat, quote }) => {
               const isSelected = cat.slug === selectedEntry.cat.slug;
               return (

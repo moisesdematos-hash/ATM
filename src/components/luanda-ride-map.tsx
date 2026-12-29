@@ -60,8 +60,15 @@ export function LuandaRideMap({
       layerGroupRef.current = L.layerGroup().addTo(map);
       mapRef.current = map;
 
-      // Força desenho imediato da camada inicial
+      // Força recálculo de dimensões e desenho imediato da camada inicial
+      map.invalidateSize();
       drawLayers(L, map, layerGroupRef.current);
+      window.setTimeout(() => {
+        if (mapRef.current) {
+          mapRef.current.invalidateSize();
+          drawLayers(L, mapRef.current, layerGroupRef.current!);
+        }
+      }, 150);
     });
 
     function drawLayers(
@@ -236,7 +243,7 @@ export function LuandaRideMap({
   return (
     <div
       ref={containerRef}
-      className={`${heightClass} w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-200 dark:border-slate-800 dark:bg-slate-800`}
+      className={`${heightClass} relative z-0 w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-200 dark:border-slate-800 dark:bg-slate-800`}
       aria-label="Mapa de mobilidade e veículos disponíveis em Luanda"
     />
   );
