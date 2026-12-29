@@ -51,14 +51,26 @@ interface ClientQuickRideProps {
 
 export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
   const [pickupZone, setPickupZone] = useState("Viana");
+  const [pickupAddress, setPickupAddress] = useState("");
   const [destZone, setDestZone] = useState("Talatona");
+  const [destAddress, setDestAddress] = useState("");
   const [customPickup, setCustomPickup] = useState<GeoPoint | null>(null);
   const [selectedSlug, setSelectedSlug] = useState<string>("van");
   const [gpsStatus, setGpsStatus] = useState<string | null>(null);
   const [confirmedCode, setConfirmedCode] = useState<string | null>(null);
 
-  const pickup = customPickup ?? LUANDA_ZONE_PRESETS[pickupZone] ?? LUANDA_ZONE_PRESETS.Viana!;
-  const destination = LUANDA_ZONE_PRESETS[destZone] ?? LUANDA_ZONE_PRESETS.Talatona!;
+  const basePickup = customPickup ?? LUANDA_ZONE_PRESETS[pickupZone] ?? LUANDA_ZONE_PRESETS.Viana!;
+  const baseDestination = LUANDA_ZONE_PRESETS[destZone] ?? LUANDA_ZONE_PRESETS.Talatona!;
+
+  const pickupLabel = pickupAddress.trim()
+    ? `${customPickup ? "GPS" : pickupZone} — ${pickupAddress.trim()}`
+    : basePickup.label ?? pickupZone;
+  const destLabel = destAddress.trim()
+    ? `${destZone} — ${destAddress.trim()}`
+    : baseDestination.label ?? destZone;
+
+  const pickup: GeoPoint = { ...basePickup, label: pickupLabel };
+  const destination: GeoPoint = { ...baseDestination, label: destLabel };
   const distanceKm = Math.max(
     2,
     Number((calculateDistanceKm(pickup, destination) * 1.25).toFixed(1))
@@ -140,69 +152,95 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
 
       {/* Painel estilo mobilidade urbana (direita no desktop, logo abaixo no telefone) */}
       <div className="flex min-w-0 max-w-full flex-col gap-4 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5 lg:col-span-5">
-        {/* Localização actual & Ir para */}
+        {/* Localização actual & Ir para (zona + endereço minucioso) */}
         <div className="space-y-2.5">
-          <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 dark:border-slate-700 dark:bg-slate-950">
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-500" />
-            <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                Localização actual
-              </p>
-              <select
-                value={pickupZone}
-                onChange={(e) => {
-                  setPickupZone(e.target.value);
-                  setCustomPickup(null);
-                  setConfirmedCode(null);
-                }}
-                className="w-full bg-transparent text-sm font-semibold focus:outline-none"
+          <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 dark:border-slate-700 dark:bg-slate-950">
+            <div className="flex items-center gap-2">
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-500" />
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                  Localização actual (origem)
+                </p>
+                <select
+                  value={pickupZone}
+                  onChange={(e) => {
+                    setPickupZone(e.target.value);
+                    setCustomPickup(null);
+                    setConfirmedCode(null);
+                  }}
+                  className="w-full bg-transparent text-sm font-semibold focus:outline-none"
+                >
+                  {ZONE_NAMES.map((z) => (
+                    <option key={z} value={z} className="text-slate-900">
+                      {z}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button
+                type="button"
+                onClick={handleUseGps}
+                title="Usar minha localização GPS"
+                className="rounded-lg border border-slate-300 p-1.5 text-slate-600 hover:border-orange-500 hover:text-orange-600 dark:border-slate-700 dark:text-slate-300"
               >
-                {ZONE_NAMES.map((z) => (
-                  <option key={z} value={z} className="text-slate-900">
-                    {z}
-                  </option>
-                ))}
-              </select>
+                <Crosshair className="h-4 w-4" />
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={handleUseGps}
-              title="Usar minha localização GPS"
-              className="rounded-lg border border-slate-300 p-1.5 text-slate-600 hover:border-orange-500 hover:text-orange-600 dark:border-slate-700 dark:text-slate-300"
-            >
-              <Crosshair className="h-4 w-4" />
-            </button>
+            <input
+              type="text"
+              value={pickupAddress}
+              onChange={(e) => {
+                setPickupAddress(e.target.value);
+                setConfirmedCode(null);
+              }}
+              placeholder="Rua, bairro, armazém, n.º ou referência…"
+              aria-label="Endereço minucioso de origem"
+              className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none sm:text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            />
           </div>
 
-          <div className="flex items-center gap-2 rounded-xl border border-orange-500/40 bg-orange-50/40 px-3 py-2.5 dark:bg-orange-500/10">
-            <MapPin className="h-4 w-4 shrink-0 text-orange-600" />
-            <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-orange-700 dark:text-orange-300">
-                Ir para…
-              </p>
-              <select
-                value={destZone}
-                onChange={(e) => {
-                  setDestZone(e.target.value);
-                  setConfirmedCode(null);
-                }}
-                className="w-full bg-transparent text-sm font-semibold focus:outline-none"
+          <div className="space-y-2 rounded-xl border border-orange-500/40 bg-orange-50/40 px-3 py-2.5 dark:bg-orange-500/10">
+            <div className="flex items-center gap-2">
+              <MapPin className="h-4 w-4 shrink-0 text-orange-600" />
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-orange-700 dark:text-orange-300">
+                  Ir para… (destino)
+                </p>
+                <select
+                  value={destZone}
+                  onChange={(e) => {
+                    setDestZone(e.target.value);
+                    setConfirmedCode(null);
+                  }}
+                  className="w-full bg-transparent text-sm font-semibold focus:outline-none"
+                >
+                  {ZONE_NAMES.map((z) => (
+                    <option key={z} value={z} className="text-slate-900">
+                      {z}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button
+                type="button"
+                onClick={onOpenMultiStop}
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700"
               >
-                {ZONE_NAMES.map((z) => (
-                  <option key={z} value={z} className="text-slate-900">
-                    {z}
-                  </option>
-                ))}
-              </select>
+                <Plus className="h-3.5 w-3.5" />
+                Paragem
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={onOpenMultiStop}
-              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Paragem
-            </button>
+            <input
+              type="text"
+              value={destAddress}
+              onChange={(e) => {
+                setDestAddress(e.target.value);
+                setConfirmedCode(null);
+              }}
+              placeholder="Rua, condomínio, porta, piso ou referência…"
+              aria-label="Endereço minucioso de destino"
+              className="w-full rounded-lg border border-orange-200/80 bg-white px-2.5 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-orange-500 focus:outline-none sm:text-xs dark:border-orange-500/30 dark:bg-slate-900 dark:text-slate-100"
+            />
           </div>
 
           {gpsStatus && (
@@ -271,7 +309,12 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
               <p className="font-bold">Pedido solicitado ({confirmedCode})</p>
               <p className="mt-0.5 opacity-90">
                 Preço bloqueado: {formatAOA(selectedEntry.quote.totalPriceAoa)}. A
-                procurar transportador compatível na rota {pickupZone} → {destZone}.
+                procurar transportador compatível na rota:
+              </p>
+              <p className="mt-1 opacity-90">
+                <strong>Origem:</strong> {pickupLabel}
+                <br />
+                <strong>Destino:</strong> {destLabel}
               </p>
             </div>
           </div>
