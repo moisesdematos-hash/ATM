@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { formatAOA } from "@/shared/config/app";
 import {
+  CATALOG_ANGOLA_NOTE,
   getCategoriesByGroup,
   VEHICLE_GROUP_IMAGES,
   VEHICLE_GROUPS,
@@ -91,14 +92,18 @@ export function VehicleCatalogBrowser() {
               <div>
                 <dt className="text-slate-500 dark:text-slate-400">Capacidade</dt>
                 <dd className="font-semibold">
-                  {(cat.minCapacityKg / 1000).toFixed(1)}–
-                  {(cat.maxCapacityKg / 1000).toFixed(0)} t
+                  {cat.capacityLabel ??
+                    `${(cat.minCapacityKg / 1000).toFixed(1)}–${(cat.maxCapacityKg / 1000).toFixed(0)} t`}
                 </dd>
               </div>
             </dl>
           </article>
         ))}
       </div>
+
+      <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[11px] leading-relaxed text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
+        <strong>Nota:</strong> {CATALOG_ANGOLA_NOTE}
+      </p>
     </div>
   );
 }

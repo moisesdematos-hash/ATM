@@ -127,7 +127,7 @@ function openPrintableReceipt(
 }
 
 export function BookingPricingSimulator() {
-  const [vehicleCategorySlug, setVehicleCategorySlug] = useState("general-cargo");
+  const [vehicleCategorySlug, setVehicleCategorySlug] = useState("open-bed-truck");
   const [pickupZone, setPickupZone] = useState("Viana");
   const [destZone, setDestZone] = useState("Talatona");
   const [stopsCount, setStopsCount] = useState(1);

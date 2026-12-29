@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import {
+  CATALOG_ANGOLA_NOTE,
   getCategoriesByGroup,
   VEHICLE_GROUP_IMAGES,
   VEHICLE_GROUPS,
@@ -13,30 +14,30 @@ import {
 import { formatAOA } from "@/shared/config/app";
 
 const GROUP_META: Record<VehicleGroup, { edition: string; scale: string; tagline: string }> = {
-  container_transport: {
+  commercial_transport: {
     edition: "N.º 01",
-    scale: "1:50 · Die-Cast",
-    tagline: "Corredor Porto de Luanda ↔ Viana",
+    scale: "1:43 · Carga Geral",
+    tagline: "Transporte de mercadorias em geral",
   },
-  lifting_equipment: {
+  container_transport: {
     edition: "N.º 02",
-    scale: "1:50 · Die-Cast",
-    tagline: "Elevação e içamento de precisão",
+    scale: "1:50 · Contentores",
+    tagline: "Transporte e movimentação de contentores",
   },
   specialized_transport: {
     edition: "N.º 03",
-    scale: "1:50 · Heavy Spec",
-    tagline: "Maquinaria pesada e cargas especiais",
+    scale: "1:50 · Cisternas",
+    tagline: "Líquidos, frio, vidro e distribuição",
   },
-  commercial_transport: {
+  lifting_equipment: {
     edition: "N.º 04",
-    scale: "1:43 · Die-Cast",
-    tagline: "Distribuição urbana e multidestino",
+    scale: "1:43 · Apoio",
+    tagline: "Ligeiros, reboque e emergências",
   },
 };
 
 export function FleetShowcase() {
-  const [activeGroup, setActiveGroup] = useState<VehicleGroup>("container_transport");
+  const [activeGroup, setActiveGroup] = useState<VehicleGroup>("commercial_transport");
   const categories = getCategoriesByGroup(activeGroup);
   const meta = GROUP_META[activeGroup];
 
@@ -153,8 +154,8 @@ export function FleetShowcase() {
                   Capacidade
                 </p>
                 <p className="mt-0.5 text-[var(--ed-ink)]">
-                  {(cat.minCapacityKg / 1000).toFixed(1)}–
-                  {(cat.maxCapacityKg / 1000).toFixed(0)} t
+                  {cat.capacityLabel ??
+                    `${(cat.minCapacityKg / 1000).toFixed(1)}–${(cat.maxCapacityKg / 1000).toFixed(0)} t`}
                 </p>
               </div>
             </div>
@@ -170,6 +171,10 @@ export function FleetShowcase() {
           </div>
         ))}
       </div>
+
+      <p className="mt-4 text-[11px] leading-relaxed text-[var(--ed-muted)]">
+        <strong>Nota:</strong> {CATALOG_ANGOLA_NOTE}
+      </p>
     </div>
   );
 }

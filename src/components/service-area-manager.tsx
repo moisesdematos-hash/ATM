@@ -41,7 +41,7 @@ const INITIAL_AREAS: ServiceArea[] = [
     municipalities: ["Viana", "Cazenga"],
     center: LUANDA_ZONE_PRESETS.Viana!,
     maxRadiusKm: 18,
-    vehicleCategorySlugs: ["general-cargo", "van", "pickup"],
+    vehicleCategorySlugs: ["open-bed-truck", "van", "light-cargo"],
     acceptedCorridors: ["Porto de Luanda ↔ Viana", "Viana ↔ Kilamba"],
     schedules: [{ dayOfWeek: 1, startTime: "07:00", endTime: "19:00", isActive: true }],
     isTemporarilySuspended: false,
@@ -62,7 +62,7 @@ export function ServiceAreaManager() {
   // Simulador de pedido para testar compatibilidade geográfica
   const [simPickup, setSimPickup] = useState("Viana");
   const [simDestination, setSimDestination] = useState("Kilamba");
-  const [simCategory, setSimCategory] = useState("general-cargo");
+  const [simCategory, setSimCategory] = useState("open-bed-truck");
   const [voluntaryAccepted, setVoluntaryAccepted] = useState(false);
 
   async function handleAddArea(e: React.FormEvent) {

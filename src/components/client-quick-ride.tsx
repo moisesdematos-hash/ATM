@@ -28,9 +28,9 @@ const LuandaRideMap = dynamic(
 const ZONE_NAMES = Object.keys(LUANDA_ZONE_PRESETS);
 
 const QUICK_SLUGS = [
-  "pickup",
+  "light-cargo",
   "van",
-  "general-cargo",
+  "open-bed-truck",
   "munck",
   "container-20ft",
   "container-40ft",
@@ -280,7 +280,7 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
                     <p className="truncate text-xs font-bold">{cat.name}</p>
                     <p className="mt-0.5 flex items-center gap-1 text-[10px] text-slate-500">
                       <Clock className="h-3 w-3" />~{durationMin} min ·{" "}
-                      {(cat.maxCapacityKg / 1000).toFixed(0)} t
+                      {cat.capacityLabel ?? `${(cat.maxCapacityKg / 1000).toFixed(0)} t`}
                     </p>
                   </div>
                   <p className="shrink-0 font-mono text-xs font-extrabold text-orange-600">

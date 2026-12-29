@@ -57,7 +57,7 @@ export function UberStyleSignup({
   // Motorista passo 1–4
   const [transporterType, setTransporterType] =
     useState<TransporterType>("independent");
-  const [categorySlug, setCategorySlug] = useState("general-cargo");
+  const [categorySlug, setCategorySlug] = useState("open-bed-truck");
   const [plateNumber, setPlateNumber] = useState("");
   const [brand, setBrand] = useState("");
   const [model, setModel] = useState("");

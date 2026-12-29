@@ -22,7 +22,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Que tipos de veículos e equipamentos estão disponíveis?",
-    a: "O catálogo inclui 18 categorias em 4 grupos: transporte de contentores (20 pés, 40 pés, SIDELIFTER), equipamentos de elevação (MUNCK, MUNCK dois braços, MARLIFT, plataforma elevatória, grua), transporte especializado (LOWBED, pronto-socorro, basculante, frigorífico, cisterna) e transporte comercial.",
+    a: "O catálogo inclui 19 modelos oficiais organizados em 4 grupos: Carga Geral (caixa aberta, caixa fechada, lona/Tautliner, plataforma, basculante), Contentores e Equipamentos (20/40 pés, Sidelifter, Munck, Lowbed), Cisternas e Especiais (combustível, água, frigorífico, porta-vidros, furgão) e Veículos Ligeiros e Especiais (cabine dupla, ligeiro, pronto-socorro, ambulância).",
   },
   {
     q: "A plataforma funciona como aplicação instalável no telemóvel?",

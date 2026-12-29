@@ -17,7 +17,7 @@ import {
 export function TransporterOnboardingPanel() {
   const [transporterType, setTransporterType] =
     useState<TransporterType>("independent");
-  const [categorySlug, setCategorySlug] = useState<string>("general-cargo");
+  const [categorySlug, setCategorySlug] = useState<string>("open-bed-truck");
   const [plateNumber, setPlateNumber] = useState("");
   const [brand, setBrand] = useState("");
   const [model, setModel] = useState("");

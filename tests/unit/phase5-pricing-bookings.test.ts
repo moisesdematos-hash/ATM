@@ -10,7 +10,7 @@ import { createBookingSchema } from "@/modules/bookings/schemas";
 describe("Fase 5 — Smart Pricing & Multi-Destination Pricing Engine", () => {
   it("calcula preço determinístico com discriminação transparente em AOA", () => {
     const quote = calculateSmartPrice({
-      vehicleCategorySlug: "general-cargo",
+      vehicleCategorySlug: "open-bed-truck",
       distanceKm: 20,
       estimatedDurationMin: 0,
       trafficLevel: "free",
@@ -24,13 +24,13 @@ describe("Fase 5 — Smart Pricing & Multi-Destination Pricing Engine", () => {
       estimatedTollsAoa: 0,
     });
 
-    // general-cargo: base 80.000 + 20 * 1.300 = 106.000 AOA
+    // open-bed-truck: base 55.000 + 20 * 1.000 = 75.000 AOA
     expect(quote.currency).toBe("AOA");
-    expect(quote.basePriceAoa).toBe(80000);
-    expect(quote.distancePriceAoa).toBe(26000);
+    expect(quote.basePriceAoa).toBe(55000);
+    expect(quote.distancePriceAoa).toBe(20000);
     expect(quote.stopsPriceAoa).toBe(0);
     expect(quote.waitingPriceAoa).toBe(0);
-    expect(quote.totalPriceAoa).toBe(106000);
+    expect(quote.totalPriceAoa).toBe(75000);
     expect(quote.isLocked).toBe(false);
   });
 
@@ -72,7 +72,7 @@ describe("Fase 5 — Smart Pricing & Multi-Destination Pricing Engine", () => {
 
   it("aplica desconto em demanda baixa e mantém tecto máximo transparente", () => {
     const lowDemand = calculateSmartPrice({
-      vehicleCategorySlug: "pickup",
+      vehicleCategorySlug: "light-cargo",
       distanceKm: 10,
       estimatedDurationMin: 20,
       trafficLevel: "free",
@@ -90,7 +90,7 @@ describe("Fase 5 — Smart Pricing & Multi-Destination Pricing Engine", () => {
 
   it("bloqueia cotação após confirmação para impedir alteração unilateral", () => {
     const quote = calculateSmartPrice({
-      vehicleCategorySlug: "pickup",
+      vehicleCategorySlug: "light-cargo",
       distanceKm: 12,
       estimatedDurationMin: 25,
       trafficLevel: "moderate",

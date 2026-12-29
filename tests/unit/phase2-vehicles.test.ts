@@ -14,17 +14,17 @@ import {
 } from "@/modules/transporters/schemas";
 
 describe("Fase 2 — Catálogo Dinâmico de Veículos e Equipamentos", () => {
-  it("contém as 18 categorias obrigatórias nos 4 grupos", () => {
-    expect(VEHICLE_CATALOG.length).toBe(18);
-    expect(getCategoriesByGroup("container_transport").length).toBe(3);
-    expect(getCategoriesByGroup("lifting_equipment").length).toBe(5);
-    expect(getCategoriesByGroup("specialized_transport").length).toBe(5);
+  it("contém os 19 modelos oficiais nos 4 grupos", () => {
+    expect(VEHICLE_CATALOG.length).toBe(19);
     expect(getCategoriesByGroup("commercial_transport").length).toBe(5);
+    expect(getCategoriesByGroup("container_transport").length).toBe(5);
+    expect(getCategoriesByGroup("specialized_transport").length).toBe(5);
+    expect(getCategoriesByGroup("lifting_equipment").length).toBe(4);
 
-    expect(findCategoryBySlug("sidelifter")?.name).toBe("SIDELIFTER");
-    expect(findCategoryBySlug("munck-dual-arm")?.name).toBe("MUNCK com dois braços");
-    expect(findCategoryBySlug("marlift")?.name).toBe("MARLIFT");
-    expect(findCategoryBySlug("lowbed")?.name).toBe("LOWBED");
+    expect(findCategoryBySlug("sidelifter")?.name).toBe("Camião Sidelifter");
+    expect(findCategoryBySlug("munck")?.name).toBe("Camião Munck (grua articulada)");
+    expect(findCategoryBySlug("lowbed")?.name).toBe("Camião Lowbed (prancha rebaixada)");
+    expect(findCategoryBySlug("ambulance")?.name).toBe("Ambulância");
   });
 
   it("valida matrícula angolana e capacidade técnica no registo", () => {
@@ -94,19 +94,25 @@ describe("Fase 2 — Cadastro de Clientes e Transportadores", () => {
   });
 });
 
-describe("Fase 2 — Migração SQL 0002", () => {
-  it("inclui todos os 18 slugs do catálogo e políticas RLS", () => {
-    const sqlPath = path.resolve(
+describe("Fase 2 — Migrações SQL do catálogo", () => {
+  it("inclui todos os 19 slugs oficiais na migração 0011 e RLS na 0002", () => {
+    const sql0011Path = path.resolve(
+      process.cwd(),
+      "supabase/migrations/0011_official_19_vehicle_models.sql"
+    );
+    const sql0011 = fs.readFileSync(sql0011Path, "utf8");
+
+    for (const cat of VEHICLE_CATALOG) {
+      expect(sql0011, `Slug em falta no SQL 0011: ${cat.slug}`).toContain(`'${cat.slug}'`);
+    }
+
+    const sql0002Path = path.resolve(
       process.cwd(),
       "supabase/migrations/0002_catalog_and_rls.sql"
     );
-    const sql = fs.readFileSync(sqlPath, "utf8");
-
-    for (const cat of VEHICLE_CATALOG) {
-      expect(sql, `Slug em falta no SQL: ${cat.slug}`).toContain(`'${cat.slug}'`);
-    }
-    expect(sql).toContain("customers_own_or_admin");
-    expect(sql).toContain("transporters_select_own_or_admin");
-    expect(sql).toContain("vehicles_write_own_or_admin");
+    const sql0002 = fs.readFileSync(sql0002Path, "utf8");
+    expect(sql0002).toContain("customers_own_or_admin");
+    expect(sql0002).toContain("transporters_select_own_or_admin");
+    expect(sql0002).toContain("vehicles_write_own_or_admin");
   });
 });
