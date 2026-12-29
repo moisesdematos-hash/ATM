@@ -19,8 +19,8 @@ import {
   type RoadHazard,
 } from "@/modules/map-hazards/catalog";
 import {
+  getCategoryImage,
   VEHICLE_CATALOG,
-  VEHICLE_GROUP_IMAGES,
   VEHICLE_GROUPS,
   VEHICLE_GROUP_LABELS,
 } from "@/modules/vehicles/catalog";
@@ -410,7 +410,7 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                          src={VEHICLE_GROUP_IMAGES[cat.group]}
+                          src={getCategoryImage(cat)}
                           alt={cat.name}
                           className="h-9 w-12 shrink-0 rounded object-cover"
                         />

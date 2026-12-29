@@ -5,7 +5,7 @@ import { formatAOA } from "@/shared/config/app";
 import {
   CATALOG_ANGOLA_NOTE,
   getCategoriesByGroup,
-  VEHICLE_GROUP_IMAGES,
+  getCategoryImage,
   VEHICLE_GROUPS,
   VEHICLE_GROUP_LABELS,
   type VehicleGroup,
@@ -59,7 +59,7 @@ export function VehicleCatalogBrowser() {
               <div className="relative aspect-[16/9] w-full overflow-hidden bg-slate-200 dark:bg-slate-800">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={VEHICLE_GROUP_IMAGES[cat.group]}
+                  src={getCategoryImage(cat)}
                   alt={cat.name}
                   loading="lazy"
                   className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"

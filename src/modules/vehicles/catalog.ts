@@ -21,6 +21,36 @@ export const VEHICLE_GROUP_IMAGES: Record<VehicleGroup, string> = {
   lifting_equipment: "/images/vehicles/lifting-equipment.jpg",
 };
 
+export const VEHICLE_CATEGORY_IMAGES: Record<string, string> = {
+  // 1. Carga Geral
+  "open-bed-truck": "/images/vehicles/models/open-bed-truck.jpg",
+  "closed-box-truck": "/images/vehicles/models/closed-box-truck.jpg",
+  tautliner: "/images/vehicles/models/tautliner.jpg",
+  "flatbed-truck": "/images/vehicles/models/flatbed-truck.jpg",
+  "dump-truck": "/images/vehicles/models/dump-truck.jpg",
+  // 2. Contentores e Equipamentos
+  "container-20ft": "/images/vehicles/models/container-20ft.jpg",
+  "container-40ft": "/images/vehicles/models/container-40ft.jpg",
+  sidelifter: "/images/vehicles/models/sidelifter.jpg",
+  munck: "/images/vehicles/models/munck.jpg",
+  lowbed: "/images/vehicles/models/lowbed.jpg",
+  // 3. Cisternas e Especiais
+  "fuel-tanker": "/images/vehicles/models/fuel-tanker.jpg",
+  "water-tanker": "/images/vehicles/models/water-tanker.jpg",
+  refrigerated: "/images/vehicles/models/refrigerated.jpg",
+  "glass-carrier": "/images/vehicles/models/glass-carrier.jpg",
+  van: "/images/vehicles/models/van.jpg",
+  // 4. Veículos Ligeiros e Especiais
+  "double-cab": "/images/vehicles/models/double-cab.jpg",
+  "light-cargo": "/images/vehicles/models/light-cargo.jpg",
+  "tow-truck": "/images/vehicles/models/tow-truck.jpg",
+  ambulance: "/images/vehicles/models/ambulance.jpg",
+};
+
+export function getCategoryImage(category: Pick<VehicleCategory, "slug" | "group">): string {
+  return VEHICLE_CATEGORY_IMAGES[category.slug] ?? VEHICLE_GROUP_IMAGES[category.group];
+}
+
 export const CATALOG_ANGOLA_NOTE =
   "As capacidades indicadas são aproximadas e podem variar conforme o fabricante, configuração do veículo, número de eixos e legislação em vigor em Angola. Para o cadastro na plataforma, confirme sempre os dados reais do veículo (livrete, peso bruto total e carga útil).";
 
