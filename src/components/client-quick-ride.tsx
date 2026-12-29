@@ -21,6 +21,8 @@ import {
 import {
   VEHICLE_CATALOG,
   VEHICLE_GROUP_IMAGES,
+  VEHICLE_GROUPS,
+  VEHICLE_GROUP_LABELS,
 } from "@/modules/vehicles/catalog";
 import { LUANDA_ZONE_PRESETS, type GeoPoint } from "@/modules/service-areas/schemas";
 import { calculateDistanceKm } from "@/modules/geofencing/engine";
@@ -34,16 +36,6 @@ const LuandaRideMap = dynamic(
 );
 
 const ZONE_NAMES = Object.keys(LUANDA_ZONE_PRESETS);
-
-const QUICK_SLUGS = [
-  "light-cargo",
-  "van",
-  "open-bed-truck",
-  "munck",
-  "container-20ft",
-  "container-40ft",
-  "lowbed",
-] as const;
 
 const NEARBY_VEHICLES: NearbyVehiclePin[] = [
   { id: "nv-1", label: "Carrinha · 2 min (Viana)", point: { lat: -8.896, lng: 13.368 }, color: "#ea580c" },
@@ -122,11 +114,7 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
   );
   const durationMin = Math.max(15, Math.round((distanceKm / 26) * 60));
 
-  const quickVehicles = VEHICLE_CATALOG.filter((c) =>
-    (QUICK_SLUGS as readonly string[]).includes(c.slug)
-  );
-
-  const quotes = quickVehicles.map((cat) => ({
+  const quotes = VEHICLE_CATALOG.map((cat) => ({
     cat,
     quote: calculateSmartPrice({
       vehicleCategorySlug: cat.slug,
@@ -142,6 +130,12 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
       includeInsuranceAddon: false,
       estimatedTollsAoa: 0,
     }),
+  }));
+
+  const groupedQuotes = VEHICLE_GROUPS.map((group) => ({
+    group,
+    label: VEHICLE_GROUP_LABELS[group],
+    items: quotes.filter((q) => q.cat.group === group),
   }));
 
   const selectedEntry = quotes.find((q) => q.cat.slug === selectedSlug) ?? quotes[0]!;
@@ -378,47 +372,68 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
           )}
         </div>
 
-        {/* Modelos de transporte (horizontal no mobile, lista compacta no desktop) */}
+        {/* 4 caixinhas verticais com scroll (um grupo oficial por caixinha) */}
         <div className="min-w-0 space-y-2">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            Escolha o transporte
+            Escolha o transporte (4 grupos · role cada caixa)
           </p>
-          <div className="flex w-full min-w-0 max-w-full gap-2.5 overflow-x-auto pb-2 lg:max-h-[250px] lg:flex-col lg:overflow-y-auto lg:overflow-x-visible">
-            {quotes.map(({ cat, quote }) => {
-              const isSelected = cat.slug === selectedEntry.cat.slug;
-              return (
-                <button
-                  key={cat.slug}
-                  type="button"
-                  onClick={() => {
-                    setSelectedSlug(cat.slug);
-                    setConfirmedCode(null);
-                  }}
-                  className={`flex shrink-0 items-center gap-3 rounded-xl border p-2.5 text-left transition lg:w-full ${
-                    isSelected
-                      ? "border-orange-500 bg-orange-50/70 ring-1 ring-orange-500 dark:bg-orange-500/10"
-                      : "border-slate-200 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700"
-                  }`}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={VEHICLE_GROUP_IMAGES[cat.group]}
-                    alt={cat.name}
-                    className="h-12 w-16 shrink-0 rounded-lg object-cover"
-                  />
-                  <div className="min-w-[125px] flex-1">
-                    <p className="truncate text-xs font-bold">{cat.name}</p>
-                    <p className="mt-0.5 flex items-center gap-1 text-[10px] text-slate-500">
-                      <Clock className="h-3 w-3" />~{durationMin} min ·{" "}
-                      {cat.capacityLabel ?? `${(cat.maxCapacityKg / 1000).toFixed(0)} t`}
-                    </p>
-                  </div>
-                  <p className="shrink-0 font-mono text-xs font-extrabold text-orange-600">
-                    {formatAOA(quote.totalPriceAoa)}
-                  </p>
-                </button>
-              );
-            })}
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            {groupedQuotes.map((section) => (
+              <div
+                key={section.group}
+                className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-950/60"
+              >
+                <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 bg-white px-2.5 py-1.5 dark:border-slate-800 dark:bg-slate-900">
+                  <span className="truncate text-[10px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                    {section.label}
+                  </span>
+                  <span className="shrink-0 rounded-full bg-slate-100 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                    {section.items.length}
+                  </span>
+                </div>
+                <div className="max-h-[146px] space-y-1.5 overflow-y-auto p-1.5">
+                  {section.items.map(({ cat, quote }) => {
+                    const isSelected = cat.slug === selectedEntry.cat.slug;
+                    return (
+                      <button
+                        key={cat.slug}
+                        type="button"
+                        onClick={() => {
+                          setSelectedSlug(cat.slug);
+                          setConfirmedCode(null);
+                        }}
+                        className={`flex w-full items-center gap-2 rounded-lg border bg-white p-1.5 text-left transition dark:bg-slate-900 ${
+                          isSelected
+                            ? "border-orange-500 ring-1 ring-orange-500 dark:bg-orange-500/10"
+                            : "border-slate-200/80 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700"
+                        }`}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={VEHICLE_GROUP_IMAGES[cat.group]}
+                          alt={cat.name}
+                          className="h-9 w-12 shrink-0 rounded object-cover"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[11px] font-bold leading-tight">
+                            {cat.name}
+                          </p>
+                          <p className="mt-0.5 flex items-center gap-1 text-[9px] text-slate-500">
+                            <Clock className="h-2.5 w-2.5 shrink-0" />
+                            <span className="truncate">
+                              {cat.capacityLabel ?? `${(cat.maxCapacityKg / 1000).toFixed(0)} t`}
+                            </span>
+                          </p>
+                          <p className="font-mono text-[10px] font-extrabold text-orange-600">
+                            {formatAOA(quote.totalPriceAoa)}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
 
