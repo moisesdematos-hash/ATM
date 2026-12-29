@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import type * as LeafletType from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { GeoPoint } from "@/modules/service-areas/schemas";
+import { HAZARD_META, type RoadHazard } from "@/modules/map-hazards/catalog";
 
 export interface NearbyVehiclePin {
   id: string;
@@ -16,6 +17,7 @@ interface LuandaRideMapProps {
   pickup: GeoPoint;
   destination?: GeoPoint;
   nearbyVehicles?: NearbyVehiclePin[];
+  hazards?: RoadHazard[];
   serviceRadiusKm?: number;
   serviceCenter?: GeoPoint;
   heightClass?: string;
@@ -25,6 +27,7 @@ export function LuandaRideMap({
   pickup,
   destination,
   nearbyVehicles = [],
+  hazards = [],
   serviceRadiusKm,
   serviceCenter,
   heightClass = "h-[280px] sm:h-[340px]",
@@ -103,6 +106,23 @@ export function LuandaRideMap({
           .bindTooltip(v.label, { direction: "top", offset: [0, -8] })
           .addTo(group);
         boundsPoints.push([v.point.lat, v.point.lng]);
+      }
+
+      // Alertas viários (trânsito, radar, buracos, iluminação, op. stop, escola, perigo)
+      for (const hz of hazards) {
+        const meta = HAZARD_META[hz.type];
+        const icon = L.divIcon({
+          className: "cargaao-hazard-pin",
+          html: `<div style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:9999px;background:#ffffff;border:2.5px solid ${meta.color};box-shadow:0 4px 10px rgba(0,0,0,0.28);font-size:13px;line-height:1;">${meta.symbol}</div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14],
+        });
+        L.marker([hz.point.lat, hz.point.lng], { icon })
+          .bindTooltip(
+            `<div style="font-size:11px;line-height:1.35;"><strong>${meta.symbol} ${meta.label}</strong><br/><span>${hz.zone} — ${hz.description}</span><br/><em style="color:#64748b;">${hz.reportedAt}</em></div>`,
+            { direction: "top", offset: [0, -12] }
+          )
+          .addTo(group);
       }
 
       // Origem (verde)
@@ -196,6 +216,22 @@ export function LuandaRideMap({
         boundsPoints.push([v.point.lat, v.point.lng]);
       }
 
+      for (const hz of hazards) {
+        const meta = HAZARD_META[hz.type];
+        const icon = L.divIcon({
+          className: "cargaao-hazard-pin",
+          html: `<div style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:9999px;background:#ffffff;border:2.5px solid ${meta.color};box-shadow:0 4px 10px rgba(0,0,0,0.28);font-size:13px;line-height:1;">${meta.symbol}</div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14],
+        });
+        L.marker([hz.point.lat, hz.point.lng], { icon })
+          .bindTooltip(
+            `<div style="font-size:11px;line-height:1.35;"><strong>${meta.symbol} ${meta.label}</strong><br/><span>${hz.zone} — ${hz.description}</span><br/><em style="color:#64748b;">${hz.reportedAt}</em></div>`,
+            { direction: "top", offset: [0, -12] }
+          )
+          .addTo(group);
+      }
+
       L.circleMarker([pickup.lat, pickup.lng], {
         radius: 9,
         color: "#ffffff",
@@ -238,7 +274,7 @@ export function LuandaRideMap({
         map.fitBounds(L.latLngBounds(boundsPoints), { padding: [36, 36], maxZoom: 13 });
       }
     });
-  }, [pickup, destination, nearbyVehicles, serviceRadiusKm, serviceCenter]);
+  }, [pickup, destination, nearbyVehicles, hazards, serviceRadiusKm, serviceCenter]);
 
   return (
     <div
