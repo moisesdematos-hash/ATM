@@ -1,4 +1,4 @@
-const CACHE_NAME = "carga-ao-pwa-v4";
+const CACHE_NAME = "carga-ao-pwa-v5";
 const PRECACHE_URLS = [
   "/",
   "/cliente",

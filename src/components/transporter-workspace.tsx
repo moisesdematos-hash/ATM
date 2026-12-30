@@ -82,52 +82,7 @@ export function TransporterWorkspace() {
   const currentTab = TABS.find((t) => t.id === activeTab) ?? TABS[0]!;
 
   return (
-    <div className="space-y-3 sm:space-y-6">
-      {/* Faixa compacta de contexto operacional (oculta no telemóvel para libertar o mapa) */}
-      <div className="hidden gap-3 sm:grid sm:grid-cols-3">
-        <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">
-            <MapPin className="h-4 w-4" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Cobertura
-            </p>
-            <p className="truncate text-xs font-semibold">
-              As Minhas Áreas de Serviço
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
-            <ShieldCheck className="h-4 w-4" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Protecção activa
-            </p>
-            <p className="truncate text-xs font-semibold">
-              Zero penalizações fora da área
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300">
-            <MessageSquare className="h-4 w-4" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Canal operacional
-            </p>
-            <p className="truncate text-xs font-semibold">
-              Chat, Telefone &amp; WhatsApp
-            </p>
-          </div>
-        </div>
-      </div>
-
+    <div className="space-y-3">
       {/* Navegação por abas limpa e mobile-first */}
       <div className="space-y-3">
         <nav

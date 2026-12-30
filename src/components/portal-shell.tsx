@@ -48,14 +48,12 @@ export function PortalShell({
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-3 py-3 sm:px-6 sm:py-8">
-        <div className="mb-3 hidden sm:mb-8 sm:block">
-          <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+      <main className="mx-auto max-w-6xl px-3 py-3 sm:px-6 sm:py-5">
+        <div className="mb-3 sr-only sm:not-sr-only sm:mb-4">
+          <h1 className="font-display text-lg font-bold tracking-tight sm:text-xl">
             {title}
           </h1>
-          <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400 sm:text-base">
-            {subtitle}
-          </p>
+          <p className="sr-only">{subtitle}</p>
         </div>
         {children}
       </main>
