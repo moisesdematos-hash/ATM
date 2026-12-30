@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   AlertTriangle,
@@ -98,6 +98,12 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
   const [destZone, setDestZone] = useState("Talatona");
   const [destAddress, setDestAddress] = useState("");
   const [customPickup, setCustomPickup] = useState<GeoPoint | null>(null);
+  const [customDestination, setCustomDestination] = useState<GeoPoint | null>(null);
+  const [pickMode, setPickMode] = useState<"none" | "pickup" | "destination">("none");
+  const [routeCoords, setRouteCoords] = useState<[number, number][] | undefined>(undefined);
+  const [routeDistanceKm, setRouteDistanceKm] = useState<number | null>(null);
+  const [routeDurationMin, setRouteDurationMin] = useState<number | null>(null);
+  const [routeSource, setRouteSource] = useState<"osrm" | "estimated">("estimated");
   const [selectedSlug, setSelectedSlug] = useState<string>("open-bed-truck");
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [activeGroup, setActiveGroup] = useState<VehicleGroup>("commercial_transport");
@@ -164,22 +170,68 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
   }
 
   const basePickup = customPickup ?? LUANDA_ZONE_PRESETS[pickupZone] ?? LUANDA_ZONE_PRESETS.Viana!;
-  const baseDestination = LUANDA_ZONE_PRESETS[destZone] ?? LUANDA_ZONE_PRESETS.Talatona!;
+  const baseDestination =
+    customDestination ?? LUANDA_ZONE_PRESETS[destZone] ?? LUANDA_ZONE_PRESETS.Talatona!;
 
   const pickupLabel = pickupAddress.trim()
-    ? `${customPickup ? "GPS" : pickupZone} — ${pickupAddress.trim()}`
+    ? `${customPickup ? "Pino mapa/GPS" : pickupZone} — ${pickupAddress.trim()}`
     : basePickup.label ?? pickupZone;
   const destLabel = destAddress.trim()
-    ? `${destZone} — ${destAddress.trim()}`
+    ? `${customDestination ? "Pino mapa" : destZone} — ${destAddress.trim()}`
     : baseDestination.label ?? destZone;
 
   const pickup: GeoPoint = { ...basePickup, label: pickupLabel };
   const destination: GeoPoint = { ...baseDestination, label: destLabel };
-  const distanceKm = Math.max(
+
+  // Calcula a rota rodoviária mais curta real via OSRM (fallback automático offline)
+  useEffect(() => {
+    let cancelled = false;
+    const url = `https://router.project-osrm.org/route/v1/driving/${pickup.lng},${pickup.lat};${destination.lng},${destination.lat}?overview=full&geometries=geojson&alternatives=false`;
+    fetch(url)
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error("OSRM unavailable"))))
+      .then((data: { routes?: Array<{ distance: number; duration: number; geometry: { coordinates: [number, number][] } }> }) => {
+        if (cancelled) return;
+        const route = data.routes?.[0];
+        if (!route) return;
+        setRouteCoords(route.geometry.coordinates.map(([lng, lat]) => [lat, lng]));
+        setRouteDistanceKm(Math.max(0.5, Number((route.distance / 1000).toFixed(1))));
+        setRouteDurationMin(Math.max(5, Math.round(route.duration / 60)));
+        setRouteSource("osrm");
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setRouteCoords(undefined);
+        setRouteDistanceKm(null);
+        setRouteDurationMin(null);
+        setRouteSource("estimated");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [pickup.lat, pickup.lng, destination.lat, destination.lng]);
+
+  function handleMapPick(pt: GeoPoint) {
+    if (pickMode === "pickup") {
+      setCustomPickup({ ...pt, label: `Origem (${pt.lat}, ${pt.lng})` });
+      setGpsStatus(`Origem marcada no mapa: ${pt.lat}, ${pt.lng}`);
+      setConfirmedCode(null);
+      setPickMode("none");
+      return;
+    }
+    if (pickMode === "destination") {
+      setCustomDestination({ ...pt, label: `Destino (${pt.lat}, ${pt.lng})` });
+      setGpsStatus(`Destino marcado no mapa: ${pt.lat}, ${pt.lng}`);
+      setConfirmedCode(null);
+      setPickMode("none");
+    }
+  }
+
+  const fallbackDistanceKm = Math.max(
     2,
     Number((calculateDistanceKm(pickup, destination) * 1.25).toFixed(1))
   );
-  const durationMin = Math.max(15, Math.round((distanceKm / 26) * 60));
+  const distanceKm = routeDistanceKm ?? fallbackDistanceKm;
+  const durationMin = routeDurationMin ?? Math.max(15, Math.round((distanceKm / 26) * 60));
 
   const quotes = activeCatalog.map((cat) => {
     try {
@@ -272,14 +324,56 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
           <LuandaRideMap
             pickup={pickup}
             destination={destination}
+            routeCoords={routeCoords}
             nearbyVehicles={NEARBY_VEHICLES}
             hazards={visibleHazards}
+            pickMode={pickMode}
+            onMapPick={handleMapPick}
             heightClass="h-[290px] sm:h-[380px] lg:h-[480px]"
           />
           <div className="pointer-events-none absolute right-3 top-3 z-[400] inline-flex items-center gap-1.5 rounded-full bg-slate-950/85 px-3 py-1 text-[11px] font-semibold text-white shadow backdrop-blur">
             <span className="h-2 w-2 rounded-full bg-emerald-400" />
             {NEARBY_VEHICLES.length} veículos perto · {visibleHazards.length} alertas
           </div>
+          {pickMode !== "none" && (
+            <div className="pointer-events-none absolute bottom-3 left-3 z-[400] rounded-full bg-orange-600 px-3 py-1 text-[11px] font-bold text-white shadow-lg">
+              Toque no mapa para marcar {pickMode === "pickup" ? "a ORIGEM" : "o DESTINO"}
+            </div>
+          )}
+        </div>
+
+        {/* Controlos rápidos para marcar origem/destino no mapa */}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setPickMode((m) => (m === "pickup" ? "none" : "pickup"))}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition ${
+              pickMode === "pickup"
+                ? "border-emerald-600 bg-emerald-600 text-white"
+                : "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300"
+            }`}
+          >
+            <span className="h-2 w-2 rounded-full bg-emerald-400" />
+            {pickMode === "pickup" ? "A escolher origem…" : "Marcar origem no mapa"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setPickMode((m) => (m === "destination" ? "none" : "destination"))}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition ${
+              pickMode === "destination"
+                ? "border-orange-600 bg-orange-600 text-white"
+                : "border-orange-500/40 bg-orange-500/10 text-orange-700 hover:bg-orange-500/20 dark:text-orange-300"
+            }`}
+          >
+            <MapPin className="h-3.5 w-3.5" />
+            {pickMode === "destination" ? "A escolher destino…" : "Marcar destino no mapa"}
+          </button>
+          <span className="ml-auto text-[11px] text-slate-500 dark:text-slate-400">
+            Rota mais curta:{" "}
+            <strong className="text-slate-800 dark:text-slate-200">{distanceKm} km</strong> · ~
+            <strong className="text-slate-800 dark:text-slate-200">{durationMin} min</strong>{" "}
+            ({routeSource === "osrm" ? "real via estrada" : "estimada"})
+          </span>
         </div>
 
         {/* Camadas de alertas viários (trânsito, radar, buraco, luz, op. stop, escola, perigo) */}
@@ -435,6 +529,7 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
                   value={destZone}
                   onChange={(e) => {
                     setDestZone(e.target.value);
+                    setCustomDestination(null);
                     setConfirmedCode(null);
                   }}
                   className="w-full bg-transparent text-sm font-semibold focus:outline-none"

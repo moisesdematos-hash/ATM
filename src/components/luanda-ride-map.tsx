@@ -16,25 +16,41 @@ export interface NearbyVehiclePin {
 interface LuandaRideMapProps {
   pickup: GeoPoint;
   destination?: GeoPoint;
+  routeCoords?: [number, number][];
   nearbyVehicles?: NearbyVehiclePin[];
   hazards?: RoadHazard[];
   serviceRadiusKm?: number;
   serviceCenter?: GeoPoint;
+  pickMode?: "none" | "pickup" | "destination";
+  onMapPick?: (point: GeoPoint) => void;
   heightClass?: string;
 }
 
 export function LuandaRideMap({
   pickup,
   destination,
+  routeCoords,
   nearbyVehicles = [],
   hazards = [],
   serviceRadiusKm,
   serviceCenter,
+  pickMode = "none",
+  onMapPick,
   heightClass = "h-[280px] sm:h-[340px]",
 }: LuandaRideMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<LeafletType.Map | null>(null);
   const layerGroupRef = useRef<LeafletType.LayerGroup | null>(null);
+  const pickModeRef = useRef(pickMode);
+  const onMapPickRef = useRef(onMapPick);
+
+  useEffect(() => {
+    pickModeRef.current = pickMode;
+  }, [pickMode]);
+
+  useEffect(() => {
+    onMapPickRef.current = onMapPick;
+  }, [onMapPick]);
 
   useEffect(() => {
     let active = true;
@@ -62,6 +78,17 @@ export function LuandaRideMap({
 
       layerGroupRef.current = L.layerGroup().addTo(map);
       mapRef.current = map;
+
+      map.on("click", (evt: LeafletType.LeafletMouseEvent) => {
+        if (pickModeRef.current === "none" || !onMapPickRef.current) return;
+        const lat = Number(evt.latlng.lat.toFixed(5));
+        const lng = Number(evt.latlng.lng.toFixed(5));
+        onMapPickRef.current({
+          lat,
+          lng,
+          label: `${lat}, ${lng}`,
+        });
+      });
 
       // Força recálculo de dimensões e desenho imediato da camada inicial
       map.invalidateSize();
@@ -260,11 +287,13 @@ export function LuandaRideMap({
           .addTo(group);
 
         L.polyline(
-          [
-            [pickup.lat, pickup.lng],
-            [destination.lat, destination.lng],
-          ],
-          { color: "#ea580c", weight: 3.5, opacity: 0.9 }
+          routeCoords && routeCoords.length >= 2
+            ? routeCoords
+            : [
+                [pickup.lat, pickup.lng],
+                [destination.lat, destination.lng],
+              ],
+          { color: "#ea580c", weight: 4, opacity: 0.92 }
         ).addTo(group);
 
         boundsPoints.push([destination.lat, destination.lng]);
@@ -274,12 +303,14 @@ export function LuandaRideMap({
         map.fitBounds(L.latLngBounds(boundsPoints), { padding: [36, 36], maxZoom: 13 });
       }
     });
-  }, [pickup, destination, nearbyVehicles, hazards, serviceRadiusKm, serviceCenter]);
+  }, [pickup, destination, routeCoords, nearbyVehicles, hazards, serviceRadiusKm, serviceCenter]);
 
   return (
     <div
       ref={containerRef}
-      className={`${heightClass} relative z-0 w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-200 dark:border-slate-800 dark:bg-slate-800`}
+      className={`${heightClass} relative z-0 w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-200 dark:border-slate-800 dark:bg-slate-800 ${
+        pickMode !== "none" ? "cursor-crosshair ring-2 ring-orange-500/70" : ""
+      }`}
       aria-label="Mapa de mobilidade e veículos disponíveis em Luanda"
     />
   );
