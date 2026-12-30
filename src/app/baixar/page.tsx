@@ -109,12 +109,28 @@ export default function BaixarAppsPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
+    const win = window as unknown as {
+      __cargaInstallPrompt?: BeforeInstallPromptEvent | null;
+    };
+    if (win.__cargaInstallPrompt) {
+      setDeferredPrompt(win.__cargaInstallPrompt);
+    }
+    const onReady = () => {
+      if (win.__cargaInstallPrompt) {
+        setDeferredPrompt(win.__cargaInstallPrompt);
+      }
+    };
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
+      win.__cargaInstallPrompt = e as BeforeInstallPromptEvent;
       setDeferredPrompt(e as BeforeInstallPromptEvent);
     };
     window.addEventListener("beforeinstallprompt", onBeforeInstall);
-    return () => window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+    window.addEventListener("carga-ao-install-ready", onReady);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+      window.removeEventListener("carga-ao-install-ready", onReady);
+    };
   }, []);
 
   function swapManifest(manifestUrl: string) {
@@ -134,6 +150,9 @@ export default function BaixarAppsPage() {
     if (deferredPrompt) {
       await deferredPrompt.prompt();
       const { outcome } = await deferredPrompt.userChoice;
+      (
+        window as unknown as { __cargaInstallPrompt?: BeforeInstallPromptEvent | null }
+      ).__cargaInstallPrompt = null;
       setDeferredPrompt(null);
       setNotice(
         outcome === "accepted"

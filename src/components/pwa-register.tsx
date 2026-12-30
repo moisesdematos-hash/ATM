@@ -32,7 +32,12 @@ export function PwaRegister() {
 
     const onBeforeInstall = (event: Event) => {
       event.preventDefault();
-      setInstallPrompt(event as BeforeInstallPromptEvent);
+      const promptEvent = event as BeforeInstallPromptEvent;
+      (
+        window as unknown as { __cargaInstallPrompt?: BeforeInstallPromptEvent }
+      ).__cargaInstallPrompt = promptEvent;
+      window.dispatchEvent(new Event("carga-ao-install-ready"));
+      setInstallPrompt(promptEvent);
     };
 
     const onQueueChange = () => {
@@ -73,6 +78,9 @@ export function PwaRegister() {
     await installPrompt.prompt();
     const { outcome } = await installPrompt.userChoice;
     if (outcome === "accepted") {
+      (
+        window as unknown as { __cargaInstallPrompt?: BeforeInstallPromptEvent | null }
+      ).__cargaInstallPrompt = null;
       setInstallPrompt(null);
     }
   }
