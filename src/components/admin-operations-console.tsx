@@ -27,6 +27,7 @@ import { INITIAL_INCENTIVE_CAMPAIGNS } from "@/modules/incentives/engine";
 import { formatAOA, formatLuandaDateTime } from "@/shared/config/app";
 import { BookingChatPanel } from "@/components/booking-chat-panel";
 import { AdminFleetManager } from "@/components/admin-fleet-manager";
+import { useDriverWallet } from "@/modules/wallet/store";
 
 type AdminTab =
   | "overview"
@@ -119,6 +120,7 @@ const INITIAL_ORDERS: ManagedOrder[] = [
 ];
 
 export function AdminOperationsConsole() {
+  const { wallet, adminAdjust } = useDriverWallet();
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
   const [registrations, setRegistrations] = useState(INITIAL_REGISTRATIONS);
   const [campaigns, setCampaigns] = useState(() =>
@@ -660,6 +662,69 @@ export function AdminOperationsConsole() {
                 </tbody>
               </table>
             </div>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Sistema de Saldo (Carteira Pré-Paga do Motorista)
+                </p>
+                <p className="mt-1 font-display text-xl font-bold">
+                  {wallet.driverName} —{" "}
+                  <span className="text-orange-600">{formatAOA(wallet.balanceAoa)}</span>
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-1.5 text-xs">
+                {[10000, 25000, -5000].map((amt) => (
+                  <button
+                    key={amt}
+                    type="button"
+                    onClick={() => {
+                      adminAdjust(
+                        amt,
+                        amt >= 0
+                          ? `Crédito administrativo (+${formatAOA(amt)})`
+                          : `Débito administrativo (${formatAOA(amt)})`
+                      );
+                      pushAudit(
+                        "wallet",
+                        amt >= 0 ? "wallet_credit" : "wallet_debit",
+                        wallet.driverName,
+                        `Saldo ajustado em ${formatAOA(amt)}.`
+                      );
+                    }}
+                    className={`rounded-lg border px-2.5 py-1 font-mono font-bold ${
+                      amt >= 0
+                        ? "border-emerald-400/60 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/15 dark:text-emerald-300"
+                        : "border-red-400/60 bg-red-50 text-red-700 hover:bg-red-100 dark:bg-red-500/15 dark:text-red-300"
+                    }`}
+                  >
+                    {amt >= 0 ? `+${amt / 1000}k` : `${amt / 1000}k`}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <ul className="mt-3 divide-y divide-slate-100 text-xs dark:divide-slate-800">
+              {wallet.transactions.slice(0, 5).map((tx) => (
+                <li key={tx.id} className="flex items-center justify-between gap-2 py-2">
+                  <div>
+                    <p className="font-medium">{tx.note}</p>
+                    <p className="font-mono text-[10px] text-slate-400">
+                      {tx.reference} · {formatLuandaDateTime(tx.at)}
+                    </p>
+                  </div>
+                  <span
+                    className={`font-mono font-bold ${
+                      tx.amountAoa >= 0 ? "text-emerald-600" : "text-red-600"
+                    }`}
+                  >
+                    {tx.amountAoa >= 0 ? "+" : ""}
+                    {formatAOA(tx.amountAoa)}
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs dark:border-slate-800 dark:bg-slate-950/70">

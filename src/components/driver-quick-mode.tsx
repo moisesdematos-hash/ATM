@@ -5,13 +5,20 @@ import dynamic from "next/dynamic";
 import {
   CheckCircle2,
   MapPin,
+  Plus,
   Power,
   ShieldCheck,
+  Wallet,
   XCircle,
 } from "lucide-react";
 import { LUANDA_ZONE_PRESETS } from "@/modules/service-areas/schemas";
 import { calculateHybridCommission } from "@/modules/payments/engine";
 import { evaluatePenaltyProtection } from "@/modules/penalty-protection/engine";
+import {
+  canAcceptWithBalance,
+  TOPUP_PRESETS_AOA,
+  useDriverWallet,
+} from "@/modules/wallet/store";
 import { formatAOA } from "@/shared/config/app";
 
 const LuandaRideMap = dynamic(
@@ -59,22 +66,37 @@ const TRIP_STEPS = [
 ] as const;
 
 export function DriverQuickMode() {
+  const { wallet, topUp, debitCommission } = useDriverWallet();
   const [isOnline, setIsOnline] = useState(true);
   const [offerIdx, setOfferIdx] = useState(0);
   const [tripStep, setTripStep] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [todayEarningsAoa, setTodayEarningsAoa] = useState(184000);
+  const [showTopUp, setShowTopUp] = useState(false);
+  const [topUpMethod, setTopUpMethod] = useState("Multicaixa Express");
 
   const offer = OFFERS[offerIdx % OFFERS.length]!;
   const commission = calculateHybridCommission({
     grossAmountAoa: offer.grossAoa,
     subscriptionPlanCode: "transporter_pro",
   });
+  const hasBalanceForTrip = canAcceptWithBalance(
+    wallet.balanceAoa,
+    commission.commissionAmountAoa,
+    wallet.minRequiredBalanceAoa
+  );
 
   const pickupPoint = LUANDA_ZONE_PRESETS[offer.pickupZone] ?? LUANDA_ZONE_PRESETS.Viana!;
   const destPoint = LUANDA_ZONE_PRESETS[offer.destZone] ?? LUANDA_ZONE_PRESETS.Kilamba!;
 
   function handleAccept() {
+    if (!hasBalanceForTrip) {
+      setShowTopUp(true);
+      setFeedback(
+        `Saldo insuficiente (${formatAOA(wallet.balanceAoa)}). Esta viagem requer pelo menos ${formatAOA(Math.max(wallet.minRequiredBalanceAoa, commission.commissionAmountAoa))} de saldo para a comissão.`
+      );
+      return;
+    }
     setTripStep(0);
     setFeedback(`Viagem ${offer.code} aceite! Ganho líquido garantido: ${formatAOA(commission.netTransporterAmountAoa)}.`);
   }
@@ -98,40 +120,105 @@ export function DriverQuickMode() {
       setTripStep(tripStep + 1);
     } else {
       setTodayEarningsAoa((prev) => prev + commission.netTransporterAmountAoa);
+      debitCommission(commission.commissionAmountAoa, offer.code);
       setTripStep(null);
       setOfferIdx((i) => i + 1);
-      setFeedback(`Entrega concluída! +${formatAOA(commission.netTransporterAmountAoa)} adicionados aos ganhos de hoje.`);
+      setFeedback(
+        `Entrega concluída! Líquido: +${formatAOA(commission.netTransporterAmountAoa)} • Comissão descontada do saldo: −${formatAOA(commission.commissionAmountAoa)}.`
+      );
     }
   }
 
   return (
     <div className="space-y-4">
-      {/* Barra superior: Ficar Online / Offline + Ganhos do dia */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            Ganhos líquidos hoje
-          </p>
-          <p className="font-display text-2xl font-extrabold text-emerald-600">
-            {formatAOA(todayEarningsAoa)}
-          </p>
+      {/* Barra superior: Ganhos + Saldo de Comissões + Ficar Online / Offline */}
+      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-6">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                Ganhos líquidos hoje
+              </p>
+              <p className="font-display text-2xl font-extrabold text-emerald-600">
+                {formatAOA(todayEarningsAoa)}
+              </p>
+            </div>
+            <div className="border-l border-slate-200 pl-6 dark:border-slate-700">
+              <p className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <Wallet className="h-3.5 w-3.5 text-orange-500" />
+                Saldo de comissões
+              </p>
+              <div className="flex items-center gap-2">
+                <p
+                  className={`font-display text-2xl font-extrabold ${
+                    wallet.balanceAoa >= wallet.minRequiredBalanceAoa
+                      ? "text-slate-900 dark:text-white"
+                      : "text-red-600"
+                  }`}
+                >
+                  {formatAOA(wallet.balanceAoa)}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowTopUp((v) => !v)}
+                  className="inline-flex items-center gap-1 rounded-full bg-orange-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-orange-500"
+                >
+                  <Plus className="h-3 w-3" />
+                  Carregar
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setIsOnline((v) => !v);
+              setFeedback(null);
+            }}
+            className={`inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold text-white shadow-lg transition ${
+              isOnline
+                ? "bg-emerald-600 shadow-emerald-600/25 hover:bg-emerald-500"
+                : "bg-slate-700 hover:bg-slate-600"
+            }`}
+          >
+            <Power className="h-4 w-4" />
+            {isOnline ? "ONLINE (a receber)" : "FICAR ONLINE"}
+          </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setIsOnline((v) => !v);
-            setFeedback(null);
-          }}
-          className={`inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold text-white shadow-lg transition ${
-            isOnline
-              ? "bg-emerald-600 shadow-emerald-600/25 hover:bg-emerald-500"
-              : "bg-slate-700 hover:bg-slate-600"
-          }`}
-        >
-          <Power className="h-4 w-4" />
-          {isOnline ? "ONLINE (a receber)" : "FICAR ONLINE"}
-        </button>
+        {showTopUp && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <select
+                value={topUpMethod}
+                onChange={(e) => setTopUpMethod(e.target.value)}
+                className="rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs dark:border-slate-700 dark:bg-slate-950"
+              >
+                <option value="Multicaixa Express">Multicaixa Express</option>
+                <option value="Referência Bancária">Referência Bancária</option>
+                <option value="Transferência IBAN">Transferência IBAN</option>
+              </select>
+              {TOPUP_PRESETS_AOA.map((amt) => (
+                <button
+                  key={amt}
+                  type="button"
+                  onClick={() => {
+                    topUp(amt, topUpMethod);
+                    setShowTopUp(false);
+                    setFeedback(`Saldo carregado: +${formatAOA(amt)} via ${topUpMethod}.`);
+                  }}
+                  className="rounded-lg border border-orange-400/50 bg-orange-50 px-2.5 py-1 font-mono font-bold text-orange-700 hover:bg-orange-100 dark:bg-orange-500/15 dark:text-orange-300"
+                >
+                  +{amt / 1000}k
+                </button>
+              ))}
+            </div>
+            <span className="text-[10px] text-slate-500">
+              Mínimo para receber pedidos: {formatAOA(wallet.minRequiredBalanceAoa)}
+            </span>
+          </div>
+        )}
       </div>
 
       <div className="grid gap-5 lg:grid-cols-12">
