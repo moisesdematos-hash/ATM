@@ -82,9 +82,9 @@ export function TransporterWorkspace() {
   const currentTab = TABS.find((t) => t.id === activeTab) ?? TABS[0]!;
 
   return (
-    <div className="space-y-6">
-      {/* Faixa compacta de contexto operacional */}
-      <div className="grid gap-3 sm:grid-cols-3">
+    <div className="space-y-3 sm:space-y-6">
+      {/* Faixa compacta de contexto operacional (oculta no telemóvel para libertar o mapa) */}
+      <div className="hidden gap-3 sm:grid sm:grid-cols-3">
         <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">
             <MapPin className="h-4 w-4" />
