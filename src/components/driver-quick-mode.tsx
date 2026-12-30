@@ -20,6 +20,9 @@ import {
   TOPUP_PRESETS_AOA,
   useDriverWallet,
 } from "@/modules/wallet/store";
+import { HAZARD_TYPES, type HazardType } from "@/modules/map-hazards/catalog";
+import { useRoadHazards } from "@/modules/map-hazards/store";
+import { RoadHazardsBar } from "@/components/road-hazards-bar";
 import { formatAOA } from "@/shared/config/app";
 
 const LuandaRideMap = dynamic(
@@ -68,7 +71,25 @@ const TRIP_STEPS = [
 
 export function DriverQuickMode() {
   const { wallet, topUp, debitCommission } = useDriverWallet();
+  const { hazards, addHazard } = useRoadHazards();
+  const [activeHazardTypes, setActiveHazardTypes] = useState<HazardType[]>([...HAZARD_TYPES]);
   const [isOnline, setIsOnline] = useState(true);
+
+  const visibleHazards = hazards.filter((h) => activeHazardTypes.includes(h.type));
+
+  function toggleHazardType(type: HazardType) {
+    setActiveHazardTypes((prev) =>
+      prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type]
+    );
+  }
+
+  function handleReportHazard(input: { type: HazardType; zone: string; note: string }) {
+    const created = addHazard({ ...input, reportedBy: "motorista" });
+    if (!activeHazardTypes.includes(input.type)) {
+      setActiveHazardTypes((prev) => [...prev, input.type]);
+    }
+    setFeedback(`Alerta publicado para clientes e motoristas: ${created.title} (${created.zone}).`);
+  }
   const [offerIdx, setOfferIdx] = useState(0);
   const [tripStep, setTripStep] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -265,7 +286,7 @@ export function DriverQuickMode() {
 
       <div className="grid gap-5 lg:grid-cols-12">
         {/* Mapa com a área declarada (ou resumo leve em modo Economia de Dados) */}
-        <div className="lg:col-span-7">
+        <div className="space-y-3 lg:col-span-7">
           {dataSaver ? (
             <div className="flex h-[280px] flex-col justify-between rounded-2xl border border-sky-500/40 bg-sky-50/70 p-6 dark:bg-sky-950/30 sm:h-[360px] lg:h-[420px]">
               <div className="space-y-3">
@@ -278,7 +299,8 @@ export function DriverQuickMode() {
                 </h3>
                 <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                   Os tiles do mapa estão desligados para poupar internet móvel (3G/4G). O GPS
-                  envia posição apenas a cada <strong>60 segundos</strong> quando parado.
+                  envia posição apenas a cada <strong>60 segundos</strong> quando parado.{" "}
+                  <strong>{visibleHazards.length} alertas viários</strong> activos em Luanda.
                 </p>
               </div>
 
@@ -292,8 +314,8 @@ export function DriverQuickMode() {
                   <dd className="mt-0.5 font-mono font-bold">~{offer.durationMin} min</dd>
                 </div>
                 <div>
-                  <dt className="text-[10px] uppercase tracking-wider text-slate-500">Área</dt>
-                  <dd className="mt-0.5 font-semibold">Viana · 18 km</dd>
+                  <dt className="text-[10px] uppercase tracking-wider text-slate-500">Alertas</dt>
+                  <dd className="mt-0.5 font-mono font-bold text-amber-600">{visibleHazards.length} activos</dd>
                 </div>
                 <div>
                   <dt className="text-[10px] uppercase tracking-wider text-slate-500">Cobertura</dt>
@@ -312,14 +334,29 @@ export function DriverQuickMode() {
               </button>
             </div>
           ) : (
-            <LuandaRideMap
-              pickup={pickupPoint}
-              destination={isOnline ? destPoint : undefined}
-              serviceCenter={LUANDA_ZONE_PRESETS.Viana}
-              serviceRadiusKm={18}
-              heightClass="h-[280px] sm:h-[360px] lg:h-[420px]"
-            />
+            <div className="relative">
+              <LuandaRideMap
+                pickup={pickupPoint}
+                destination={isOnline ? destPoint : undefined}
+                hazards={visibleHazards}
+                serviceCenter={LUANDA_ZONE_PRESETS.Viana}
+                serviceRadiusKm={18}
+                heightClass="h-[280px] sm:h-[360px] lg:h-[420px]"
+              />
+              <div className="pointer-events-none absolute right-3 top-3 z-[400] inline-flex items-center gap-1.5 rounded-full bg-slate-950/85 px-3 py-1 text-[11px] font-semibold text-white shadow backdrop-blur">
+                <span className="h-2 w-2 rounded-full bg-amber-400" />
+                {visibleHazards.length} alertas na via
+              </div>
+            </div>
           )}
+
+          <RoadHazardsBar
+            hazards={hazards}
+            activeTypes={activeHazardTypes}
+            onToggleType={toggleHazardType}
+            onReport={handleReportHazard}
+            title="Alertas em tempo real (partilhados com clientes)"
+          />
         </div>
 
         {/* Cartão de oferta / viagem passo a passo */}

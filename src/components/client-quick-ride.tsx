@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import {
-  AlertTriangle,
   CheckCircle2,
   Clock,
   Crosshair,
@@ -12,12 +11,11 @@ import {
   Truck,
 } from "lucide-react";
 import {
-  HAZARD_META,
   HAZARD_TYPES,
-  LUANDA_SEED_HAZARDS,
   type HazardType,
-  type RoadHazard,
 } from "@/modules/map-hazards/catalog";
+import { useRoadHazards } from "@/modules/map-hazards/store";
+import { RoadHazardsBar } from "@/components/road-hazards-bar";
 import {
   getCategoryImage,
   VEHICLE_GROUPS,
@@ -131,12 +129,8 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
   }
   const [gpsStatus, setGpsStatus] = useState<string | null>(null);
   const [confirmedCode, setConfirmedCode] = useState<string | null>(null);
-  const [hazards, setHazards] = useState<RoadHazard[]>(LUANDA_SEED_HAZARDS);
+  const { hazards, addHazard } = useRoadHazards();
   const [activeHazardTypes, setActiveHazardTypes] = useState<HazardType[]>([...HAZARD_TYPES]);
-  const [showReportForm, setShowReportForm] = useState(false);
-  const [reportType, setReportType] = useState<HazardType>("traffic_jam");
-  const [reportZone, setReportZone] = useState("Viana");
-  const [reportNote, setReportNote] = useState("");
 
   const visibleHazards = hazards.filter((h) => activeHazardTypes.includes(h.type));
 
@@ -146,27 +140,11 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
     );
   }
 
-  function handleAddHazard(e: React.FormEvent) {
-    e.preventDefault();
-    const zonePt = LUANDA_ZONE_PRESETS[reportZone] ?? LUANDA_ZONE_PRESETS.Viana!;
-    const offsetLat = (Math.random() - 0.5) * 0.012;
-    const offsetLng = (Math.random() - 0.5) * 0.012;
-    const meta = HAZARD_META[reportType];
-    const newHazard: RoadHazard = {
-      id: `hz-${Date.now()}`,
-      type: reportType,
-      title: meta.label,
-      description: reportNote.trim() || `${meta.label} reportado pela comunidade.`,
-      zone: reportZone,
-      point: { lat: zonePt.lat + offsetLat, lng: zonePt.lng + offsetLng },
-      reportedAt: "agora mesmo",
-    };
-    setHazards((prev) => [newHazard, ...prev]);
-    if (!activeHazardTypes.includes(reportType)) {
-      setActiveHazardTypes((prev) => [...prev, reportType]);
+  function handleReportHazard(input: { type: HazardType; zone: string; note: string }) {
+    addHazard({ ...input, reportedBy: "cliente" });
+    if (!activeHazardTypes.includes(input.type)) {
+      setActiveHazardTypes((prev) => [...prev, input.type]);
     }
-    setReportNote("");
-    setShowReportForm(false);
   }
 
   const basePickup = customPickup ?? LUANDA_ZONE_PRESETS[pickupZone] ?? LUANDA_ZONE_PRESETS.Viana!;
@@ -376,89 +354,13 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
           </span>
         </div>
 
-        {/* Camadas de alertas viários (trânsito, radar, buraco, luz, op. stop, escola, perigo) */}
-        <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
-              <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
-              Alertas na via (Luanda)
-            </p>
-            <button
-              type="button"
-              onClick={() => setShowReportForm((v) => !v)}
-              className="rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-slate-700 dark:bg-orange-600 dark:hover:bg-orange-500"
-            >
-              {showReportForm ? "Fechar" : "+ Reportar alerta"}
-            </button>
-          </div>
-
-          <div className="flex gap-1.5 overflow-x-auto pb-1">
-            {HAZARD_TYPES.map((type) => {
-              const meta = HAZARD_META[type];
-              const active = activeHazardTypes.includes(type);
-              const count = hazards.filter((h) => h.type === type).length;
-              return (
-                <button
-                  key={type}
-                  type="button"
-                  onClick={() => toggleHazardType(type)}
-                  className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
-                    active
-                      ? `${meta.bgClass} ${meta.textClass} ${meta.borderClass}`
-                      : "border-slate-200 bg-slate-50 text-slate-400 opacity-70 dark:border-slate-700 dark:bg-slate-950"
-                  }`}
-                >
-                  <span>{meta.symbol}</span>
-                  <span>{meta.shortLabel}</span>
-                  <span className="font-mono text-[10px] opacity-80">{count}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {showReportForm && (
-            <form
-              onSubmit={handleAddHazard}
-              className="grid gap-2 border-t border-slate-100 pt-2.5 sm:grid-cols-12 dark:border-slate-800"
-            >
-              <select
-                value={reportType}
-                onChange={(e) => setReportType(e.target.value as HazardType)}
-                className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs sm:col-span-4 dark:border-slate-700 dark:bg-slate-950"
-              >
-                {HAZARD_TYPES.map((type) => (
-                  <option key={type} value={type}>
-                    {HAZARD_META[type].symbol} {HAZARD_META[type].label}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={reportZone}
-                onChange={(e) => setReportZone(e.target.value)}
-                className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs sm:col-span-3 dark:border-slate-700 dark:bg-slate-950"
-              >
-                {ZONE_NAMES.map((z) => (
-                  <option key={z} value={z}>
-                    {z}
-                  </option>
-                ))}
-              </select>
-              <input
-                type="text"
-                value={reportNote}
-                onChange={(e) => setReportNote(e.target.value)}
-                placeholder="Breve descrição / referência…"
-                className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs sm:col-span-3 dark:border-slate-700 dark:bg-slate-950"
-              />
-              <button
-                type="submit"
-                className="rounded-lg bg-orange-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-orange-500 sm:col-span-2"
-              >
-                Publicar
-              </button>
-            </form>
-          )}
-        </div>
+        {/* Camadas de alertas viários partilhadas em tempo real com motoristas */}
+        <RoadHazardsBar
+          hazards={hazards}
+          activeTypes={activeHazardTypes}
+          onToggleType={toggleHazardType}
+          onReport={handleReportHazard}
+        />
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
           <span>
