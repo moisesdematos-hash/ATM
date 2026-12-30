@@ -81,6 +81,7 @@ export function DriverQuickMode() {
   const [showHeatmap, setShowHeatmap] = useState(true);
   const [showPois, setShowPois] = useState(true);
   const [showRestrictions, setShowRestrictions] = useState(true);
+  const [showMapTools, setShowMapTools] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
 
   const visibleHazards = hazards.filter((h) => activeHazardTypes.includes(h.type));
@@ -426,21 +427,37 @@ export function DriverQuickMode() {
             </div>
           )}
 
-          <RoadHazardsBar
-            hazards={hazards}
-            activeTypes={activeHazardTypes}
-            onToggleType={toggleHazardType}
-            onReport={handleReportHazard}
-            onVote={voteHazard}
-            realtimeActive={realtimeActive}
-            showRestrictions={showRestrictions}
-            onToggleRestrictions={() => setShowRestrictions((v) => !v)}
-            showPois={showPois}
-            onTogglePois={() => setShowPois((v) => !v)}
-            showHeatmap={showHeatmap}
-            onToggleHeatmap={() => setShowHeatmap((v) => !v)}
-            title="Alertas em tempo real (partilhados com clientes)"
-          />
+          {/* Barra mínima — alertas/camadas ficam recolhidos para não poluir */}
+          <button
+            type="button"
+            onClick={() => setShowMapTools((v) => !v)}
+            className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+          >
+            <span>
+              Alertas e camadas do mapa ({visibleHazards.length} activos)
+            </span>
+            <span className="font-mono text-[10px] text-orange-600">
+              {showMapTools ? "Ocultar" : "Abrir"}
+            </span>
+          </button>
+
+          {showMapTools && (
+            <RoadHazardsBar
+              hazards={hazards}
+              activeTypes={activeHazardTypes}
+              onToggleType={toggleHazardType}
+              onReport={handleReportHazard}
+              onVote={voteHazard}
+              realtimeActive={realtimeActive}
+              showRestrictions={showRestrictions}
+              onToggleRestrictions={() => setShowRestrictions((v) => !v)}
+              showPois={showPois}
+              onTogglePois={() => setShowPois((v) => !v)}
+              showHeatmap={showHeatmap}
+              onToggleHeatmap={() => setShowHeatmap((v) => !v)}
+              title="Alertas em tempo real (partilhados com clientes)"
+            />
+          )}
         </div>
 
         {/* Cartão de oferta / viagem passo a passo */}

@@ -116,6 +116,8 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
   const [routeSource, setRouteSource] = useState<"osrm" | "estimated">("estimated");
   const [showRestrictions, setShowRestrictions] = useState(true);
   const [showPois, setShowPois] = useState(false);
+  const [showMapTools, setShowMapTools] = useState(false);
+  const [showOrderOptions, setShowOrderOptions] = useState(false);
   const [searchingTarget, setSearchingTarget] = useState<"pickup" | "destination" | null>(null);
   const [liveProgress, setLiveProgress] = useState(0);
   const [forOtherPerson, setForOtherPerson] = useState(false);
@@ -448,19 +450,7 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
           )}
         </div>
 
-        {/* 3. Aviso automático para camiões pesados */}
-        {isHeavyVehicle && showRestrictions && (
-          <div className="flex items-start gap-2 rounded-xl border border-red-400/50 bg-red-50 px-3 py-2 text-[11px] text-red-900 dark:border-red-700/50 dark:bg-red-950/40 dark:text-red-200">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
-            <span>
-              <strong>Alerta para {selectedEntry.cat.name}:</strong> existem{" "}
-              <strong>{LUANDA_HEAVY_RESTRICTIONS.length} restrições</strong> marcadas no mapa
-              (ponte baixa &lt; 3,8 m, horário restrito, via estreita e piso degradado).
-            </span>
-          </div>
-        )}
-
-        {/* Controlos rápidos para marcar origem/destino + selector de rotas alternativas */}
+        {/* Barra mínima por baixo do mapa — ferramentas avançadas ficam recolhidas */}
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -468,11 +458,11 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
             className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition ${
               pickMode === "pickup"
                 ? "border-emerald-600 bg-emerald-600 text-white"
-                : "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300"
+                : "border-slate-200 bg-white text-slate-700 hover:border-emerald-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
             }`}
           >
-            <span className="h-2 w-2 rounded-full bg-emerald-400" />
-            {pickMode === "pickup" ? "A escolher origem…" : "Marcar origem no mapa"}
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            {pickMode === "pickup" ? "Toque no mapa…" : "Origem no mapa"}
           </button>
           <button
             type="button"
@@ -480,61 +470,71 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
             className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition ${
               pickMode === "destination"
                 ? "border-orange-600 bg-orange-600 text-white"
-                : "border-orange-500/40 bg-orange-500/10 text-orange-700 hover:bg-orange-500/20 dark:text-orange-300"
+                : "border-slate-200 bg-white text-slate-700 hover:border-orange-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
             }`}
           >
-            <MapPin className="h-3.5 w-3.5" />
-            {pickMode === "destination" ? "A escolher destino…" : "Marcar destino no mapa"}
+            <MapPin className="h-3.5 w-3.5 text-orange-500" />
+            {pickMode === "destination" ? "Toque no mapa…" : "Destino no mapa"}
           </button>
-          <span className="ml-auto text-[11px] text-slate-500 dark:text-slate-400">
-            Rota:{" "}
-            <strong className="text-slate-800 dark:text-slate-200">{distanceKm} km</strong> · ~
-            <strong className="text-slate-800 dark:text-slate-200">{durationMin} min</strong>{" "}
-            ({routeSource === "osrm" ? "real" : "estimada"})
-          </span>
+          <button
+            type="button"
+            onClick={() => setShowMapTools((v) => !v)}
+            className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+          >
+            <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
+            {showMapTools
+              ? "Ocultar alertas"
+              : `Alertas e rotas (${visibleHazards.length})`}
+          </button>
         </div>
 
-        {/* 2. Chips de rotas alternativas (OSRM) */}
-        {routeOptions.length > 1 && (
-          <div className="flex flex-wrap gap-1.5">
-            {routeOptions.map((opt, idx) => (
-              <button
-                key={opt.label}
-                type="button"
-                onClick={() => selectRouteOption(idx)}
-                className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
-                  selectedRouteIdx === idx
-                    ? "border-orange-500 bg-orange-600 text-white"
-                    : "border-slate-300 bg-white text-slate-700 hover:border-orange-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                }`}
-              >
-                {opt.label}: {opt.distanceKm} km · ~{opt.durationMin} min
-              </button>
-            ))}
+        {/* Ferramentas avançadas (expandidas apenas quando o cliente pedir) */}
+        {showMapTools && (
+          <div className="space-y-2.5">
+            {isHeavyVehicle && showRestrictions && (
+              <div className="flex items-start gap-2 rounded-xl border border-red-400/50 bg-red-50 px-3 py-2 text-[11px] text-red-900 dark:border-red-700/50 dark:bg-red-950/40 dark:text-red-200">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+                <span>
+                  <strong>Alerta para {selectedEntry.cat.name}:</strong> existem{" "}
+                  <strong>{LUANDA_HEAVY_RESTRICTIONS.length} restrições</strong> marcadas no mapa
+                  (ponte baixa &lt; 3,8 m, horário restrito, via estreita e piso degradado).
+                </span>
+              </div>
+            )}
+
+            {routeOptions.length > 1 && (
+              <div className="flex flex-wrap gap-1.5">
+                {routeOptions.map((opt, idx) => (
+                  <button
+                    key={opt.label}
+                    type="button"
+                    onClick={() => selectRouteOption(idx)}
+                    className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                      selectedRouteIdx === idx
+                        ? "border-orange-500 bg-orange-600 text-white"
+                        : "border-slate-300 bg-white text-slate-700 hover:border-orange-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                    }`}
+                  >
+                    {opt.label}: {opt.distanceKm} km · ~{opt.durationMin} min
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <RoadHazardsBar
+              hazards={hazards}
+              activeTypes={activeHazardTypes}
+              onToggleType={toggleHazardType}
+              onReport={handleReportHazard}
+              onVote={voteHazard}
+              realtimeActive={realtimeActive}
+              showRestrictions={showRestrictions}
+              onToggleRestrictions={() => setShowRestrictions((v) => !v)}
+              showPois={showPois}
+              onTogglePois={() => setShowPois((v) => !v)}
+            />
           </div>
         )}
-
-        {/* Camadas de alertas viários partilhadas em tempo real com motoristas */}
-        <RoadHazardsBar
-          hazards={hazards}
-          activeTypes={activeHazardTypes}
-          onToggleType={toggleHazardType}
-          onReport={handleReportHazard}
-          onVote={voteHazard}
-          realtimeActive={realtimeActive}
-          showRestrictions={showRestrictions}
-          onToggleRestrictions={() => setShowRestrictions((v) => !v)}
-          showPois={showPois}
-          onTogglePois={() => setShowPois((v) => !v)}
-        />
-
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-          <span>
-            Rota estimada: <strong>{distanceKm} km</strong> • ~
-            <strong>{durationMin} min</strong> (trânsito moderado)
-          </span>
-          <span>Preço recalculado por distância, tempo, trânsito e demanda</span>
-        </div>
       </div>
 
       {/* Painel estilo mobilidade urbana (direita no desktop, logo abaixo no telefone) */}
@@ -811,86 +811,105 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
           </div>
         </div>
 
-        {/* Pedir para outra pessoa + Instruções para o motorista */}
-        <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/80 p-3 dark:border-slate-800 dark:bg-slate-950/60">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
-              Quem vai receber / acompanhar?
+        {/* Opções extras recolhidas por defeito para manter o ecrã limpo */}
+        <div className="space-y-2">
+          <button
+            type="button"
+            onClick={() => setShowOrderOptions((v) => !v)}
+            className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-200"
+          >
+            <span>
+              {forOtherPerson
+                ? `Para outra pessoa${recipientName ? `: ${recipientName}` : ""}`
+                : "Pedir para outra pessoa / instruções ao motorista"}
             </span>
-            <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-[10px] font-semibold dark:border-slate-700 dark:bg-slate-900">
-              <button
-                type="button"
-                onClick={() => {
-                  setForOtherPerson(false);
-                  setConfirmedCode(null);
-                }}
-                className={`rounded-md px-2 py-1 transition ${
-                  !forOtherPerson
-                    ? "bg-slate-900 text-white dark:bg-orange-600"
-                    : "text-slate-600 dark:text-slate-300"
-                }`}
-              >
-                Para mim
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setForOtherPerson(true);
-                  setConfirmedCode(null);
-                }}
-                className={`rounded-md px-2 py-1 transition ${
-                  forOtherPerson
-                    ? "bg-orange-600 text-white"
-                    : "text-slate-600 dark:text-slate-300"
-                }`}
-              >
-                Outra pessoa
-              </button>
-            </div>
-          </div>
+            <span className="font-mono text-[10px] text-orange-600">
+              {showOrderOptions ? "Fechar" : "+ Abrir"}
+            </span>
+          </button>
 
-          {forOtherPerson && (
-            <div className="grid gap-2 sm:grid-cols-2">
-              <input
-                type="text"
-                value={recipientName}
-                onChange={(e) => {
-                  setRecipientName(e.target.value);
-                  setConfirmedCode(null);
-                }}
-                placeholder="Nome de quem recebe…"
-                aria-label="Nome da outra pessoa"
-                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm sm:text-xs dark:border-slate-700 dark:bg-slate-900"
-              />
-              <input
-                type="tel"
-                value={recipientPhone}
-                onChange={(e) => {
-                  setRecipientPhone(e.target.value);
-                  setConfirmedCode(null);
-                }}
-                placeholder="Telefone (+244 9…)"
-                aria-label="Telefone da outra pessoa"
-                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm sm:text-xs dark:border-slate-700 dark:bg-slate-900"
-              />
+          {showOrderOptions && (
+            <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/80 p-3 dark:border-slate-800 dark:bg-slate-950/60">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+                  Quem vai receber / acompanhar?
+                </span>
+                <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-[10px] font-semibold dark:border-slate-700 dark:bg-slate-900">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForOtherPerson(false);
+                      setConfirmedCode(null);
+                    }}
+                    className={`rounded-md px-2 py-1 transition ${
+                      !forOtherPerson
+                        ? "bg-slate-900 text-white dark:bg-orange-600"
+                        : "text-slate-600 dark:text-slate-300"
+                    }`}
+                  >
+                    Para mim
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForOtherPerson(true);
+                      setConfirmedCode(null);
+                    }}
+                    className={`rounded-md px-2 py-1 transition ${
+                      forOtherPerson
+                        ? "bg-orange-600 text-white"
+                        : "text-slate-600 dark:text-slate-300"
+                    }`}
+                  >
+                    Outra pessoa
+                  </button>
+                </div>
+              </div>
+
+              {forOtherPerson && (
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    value={recipientName}
+                    onChange={(e) => {
+                      setRecipientName(e.target.value);
+                      setConfirmedCode(null);
+                    }}
+                    placeholder="Nome de quem recebe…"
+                    aria-label="Nome da outra pessoa"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm sm:text-xs dark:border-slate-700 dark:bg-slate-900"
+                  />
+                  <input
+                    type="tel"
+                    value={recipientPhone}
+                    onChange={(e) => {
+                      setRecipientPhone(e.target.value);
+                      setConfirmedCode(null);
+                    }}
+                    placeholder="Telefone (+244 9…)"
+                    aria-label="Telefone da outra pessoa"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm sm:text-xs dark:border-slate-700 dark:bg-slate-900"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                  Instruções para o motorista (opcional)
+                </label>
+                <textarea
+                  rows={2}
+                  value={driverNotes}
+                  onChange={(e) => {
+                    setDriverNotes(e.target.value);
+                    setConfirmedCode(null);
+                  }}
+                  placeholder="Ex.: Portão azul, ligar 10 min antes, carga frágil, precisa ajuda na descarga…"
+                  className="mt-1 w-full resize-none rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm placeholder:text-slate-400 focus:border-orange-500 focus:outline-none sm:text-xs dark:border-slate-700 dark:bg-slate-900"
+                />
+              </div>
             </div>
           )}
-
-          <div>
-            <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-              Instruções para o motorista (opcional)
-            </label>
-            <textarea
-              rows={2}
-              value={driverNotes}
-              onChange={(e) => {
-                setDriverNotes(e.target.value);
-                setConfirmedCode(null);
-              }}
-              placeholder="Ex.: Portão azul, ligar 10 min antes, carga frágil, precisa ajuda na descarga…"
-              className="mt-1 w-full resize-none rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm placeholder:text-slate-400 focus:border-orange-500 focus:outline-none sm:text-xs dark:border-slate-700 dark:bg-slate-900"
-            />
-          </div>
         </div>
 
         {/* Botão único de acção */}
