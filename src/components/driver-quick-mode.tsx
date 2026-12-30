@@ -21,6 +21,11 @@ import {
   useDriverWallet,
 } from "@/modules/wallet/store";
 import { HAZARD_TYPES, type HazardType } from "@/modules/map-hazards/catalog";
+import {
+  LUANDA_DEMAND_HEATMAP,
+  LUANDA_DRIVER_POIS,
+  LUANDA_HEAVY_RESTRICTIONS,
+} from "@/modules/map-hazards/layers";
 import { useRoadHazards } from "@/modules/map-hazards/store";
 import { RoadHazardsBar } from "@/components/road-hazards-bar";
 import { formatAOA } from "@/shared/config/app";
@@ -71,8 +76,11 @@ const TRIP_STEPS = [
 
 export function DriverQuickMode() {
   const { wallet, topUp, debitCommission } = useDriverWallet();
-  const { hazards, addHazard } = useRoadHazards();
+  const { hazards, addHazard, voteHazard, realtimeActive } = useRoadHazards();
   const [activeHazardTypes, setActiveHazardTypes] = useState<HazardType[]>([...HAZARD_TYPES]);
+  const [showHeatmap, setShowHeatmap] = useState(true);
+  const [showPois, setShowPois] = useState(true);
+  const [showRestrictions, setShowRestrictions] = useState(true);
   const [isOnline, setIsOnline] = useState(true);
 
   const visibleHazards = hazards.filter((h) => activeHazardTypes.includes(h.type));
@@ -339,6 +347,9 @@ export function DriverQuickMode() {
                 pickup={pickupPoint}
                 destination={isOnline ? destPoint : undefined}
                 hazards={visibleHazards}
+                restrictions={showRestrictions ? LUANDA_HEAVY_RESTRICTIONS : []}
+                pois={showPois ? LUANDA_DRIVER_POIS : []}
+                heatmapZones={showHeatmap ? LUANDA_DEMAND_HEATMAP : []}
                 serviceCenter={LUANDA_ZONE_PRESETS.Viana}
                 serviceRadiusKm={18}
                 heightClass="h-[280px] sm:h-[360px] lg:h-[420px]"
@@ -355,6 +366,14 @@ export function DriverQuickMode() {
             activeTypes={activeHazardTypes}
             onToggleType={toggleHazardType}
             onReport={handleReportHazard}
+            onVote={voteHazard}
+            realtimeActive={realtimeActive}
+            showRestrictions={showRestrictions}
+            onToggleRestrictions={() => setShowRestrictions((v) => !v)}
+            showPois={showPois}
+            onTogglePois={() => setShowPois((v) => !v)}
+            showHeatmap={showHeatmap}
+            onToggleHeatmap={() => setShowHeatmap((v) => !v)}
             title="Alertas em tempo real (partilhados com clientes)"
           />
         </div>

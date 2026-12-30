@@ -116,6 +116,8 @@ export interface RoadHazard {
   zone: string;
   point: GeoPoint;
   reportedAt: string;
+  confirmCount?: number;
+  goneCount?: number;
 }
 
 export const LUANDA_SEED_HAZARDS: RoadHazard[] = [

@@ -27,7 +27,7 @@ describe("Fase 12 — Auditoria de Segurança e Integridade", () => {
     }
   });
 
-  it("valida presença e segurança das 11 migrações SQL (sem DROP TABLE)", () => {
+  it("valida presença e segurança das 12 migrações SQL (sem DROP TABLE)", () => {
     const migrationsDir = path.resolve(process.cwd(), "supabase/migrations");
     const files = fs.readdirSync(migrationsDir).sort();
 
@@ -43,6 +43,7 @@ describe("Fase 12 — Auditoria de Segurança e Integridade", () => {
       "0009_messaging_rls.sql",
       "0010_auth_user_sync.sql",
       "0011_official_19_vehicle_models.sql",
+      "0012_road_hazards_realtime.sql",
     ]);
 
     for (const file of files) {

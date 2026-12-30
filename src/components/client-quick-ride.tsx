@@ -3,17 +3,25 @@
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import {
+  AlertTriangle,
   CheckCircle2,
   Clock,
   Crosshair,
   MapPin,
+  MessageCircle,
   Plus,
+  Search,
   Truck,
 } from "lucide-react";
 import {
   HAZARD_TYPES,
   type HazardType,
 } from "@/modules/map-hazards/catalog";
+import {
+  HEAVY_VEHICLE_SLUGS,
+  LUANDA_DRIVER_POIS,
+  LUANDA_HEAVY_RESTRICTIONS,
+} from "@/modules/map-hazards/layers";
 import { useRoadHazards } from "@/modules/map-hazards/store";
 import { RoadHazardsBar } from "@/components/road-hazards-bar";
 import {
@@ -99,9 +107,17 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
   const [customDestination, setCustomDestination] = useState<GeoPoint | null>(null);
   const [pickMode, setPickMode] = useState<"none" | "pickup" | "destination">("none");
   const [routeCoords, setRouteCoords] = useState<[number, number][] | undefined>(undefined);
+  const [routeOptions, setRouteOptions] = useState<
+    Array<{ coords: [number, number][]; distanceKm: number; durationMin: number; label: string }>
+  >([]);
+  const [selectedRouteIdx, setSelectedRouteIdx] = useState(0);
   const [routeDistanceKm, setRouteDistanceKm] = useState<number | null>(null);
   const [routeDurationMin, setRouteDurationMin] = useState<number | null>(null);
   const [routeSource, setRouteSource] = useState<"osrm" | "estimated">("estimated");
+  const [showRestrictions, setShowRestrictions] = useState(true);
+  const [showPois, setShowPois] = useState(false);
+  const [searchingTarget, setSearchingTarget] = useState<"pickup" | "destination" | null>(null);
+  const [liveProgress, setLiveProgress] = useState(0);
   const [selectedSlug, setSelectedSlug] = useState<string>("open-bed-truck");
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [activeGroup, setActiveGroup] = useState<VehicleGroup>("commercial_transport");
@@ -129,7 +145,7 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
   }
   const [gpsStatus, setGpsStatus] = useState<string | null>(null);
   const [confirmedCode, setConfirmedCode] = useState<string | null>(null);
-  const { hazards, addHazard } = useRoadHazards();
+  const { hazards, addHazard, voteHazard, realtimeActive } = useRoadHazards();
   const [activeHazardTypes, setActiveHazardTypes] = useState<HazardType[]>([...HAZARD_TYPES]);
 
   const visibleHazards = hazards.filter((h) => activeHazardTypes.includes(h.type));
@@ -161,23 +177,41 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
   const pickup: GeoPoint = { ...basePickup, label: pickupLabel };
   const destination: GeoPoint = { ...baseDestination, label: destLabel };
 
-  // Calcula a rota rodoviária mais curta real via OSRM (fallback automático offline)
+  // Calcula a rota principal e alternativas rodoviárias reais via OSRM
   useEffect(() => {
     let cancelled = false;
-    const url = `https://router.project-osrm.org/route/v1/driving/${pickup.lng},${pickup.lat};${destination.lng},${destination.lat}?overview=full&geometries=geojson&alternatives=false`;
+    const url = `https://router.project-osrm.org/route/v1/driving/${pickup.lng},${pickup.lat};${destination.lng},${destination.lat}?overview=full&geometries=geojson&alternatives=true`;
     fetch(url)
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error("OSRM unavailable"))))
-      .then((data: { routes?: Array<{ distance: number; duration: number; geometry: { coordinates: [number, number][] } }> }) => {
-        if (cancelled) return;
-        const route = data.routes?.[0];
-        if (!route) return;
-        setRouteCoords(route.geometry.coordinates.map(([lng, lat]) => [lat, lng]));
-        setRouteDistanceKm(Math.max(0.5, Number((route.distance / 1000).toFixed(1))));
-        setRouteDurationMin(Math.max(5, Math.round(route.duration / 60)));
-        setRouteSource("osrm");
-      })
+      .then(
+        (data: {
+          routes?: Array<{
+            distance: number;
+            duration: number;
+            geometry: { coordinates: [number, number][] };
+          }>;
+        }) => {
+          if (cancelled) return;
+          const list = data.routes ?? [];
+          if (list.length === 0) return;
+          const mapped = list.slice(0, 3).map((r, i) => ({
+            coords: r.geometry.coordinates.map(([lng, lat]) => [lat, lng] as [number, number]),
+            distanceKm: Math.max(0.5, Number((r.distance / 1000).toFixed(1))),
+            durationMin: Math.max(5, Math.round(r.duration / 60)),
+            label: i === 0 ? "Mais rápida" : `Alternativa ${i}`,
+          }));
+          setRouteOptions(mapped);
+          setSelectedRouteIdx(0);
+          setRouteCoords(mapped[0]!.coords);
+          setRouteDistanceKm(mapped[0]!.distanceKm);
+          setRouteDurationMin(mapped[0]!.durationMin);
+          setRouteSource("osrm");
+        }
+      )
       .catch(() => {
         if (cancelled) return;
+        setRouteOptions([]);
+        setSelectedRouteIdx(0);
         setRouteCoords(undefined);
         setRouteDistanceKm(null);
         setRouteDurationMin(null);
@@ -187,6 +221,65 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
       cancelled = true;
     };
   }, [pickup.lat, pickup.lng, destination.lat, destination.lng]);
+
+  // 6. Simula rastreamento ao vivo do camião ao longo da rota após aceitar pedido
+  useEffect(() => {
+    if (!confirmedCode) {
+      setLiveProgress(0);
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setLiveProgress((p) => (p >= 1 ? 0.08 : Number((p + 0.04).toFixed(2))));
+    }, 1800);
+    return () => window.clearInterval(timer);
+  }, [confirmedCode]);
+
+  function selectRouteOption(index: number) {
+    const chosen = routeOptions[index];
+    if (!chosen) return;
+    setSelectedRouteIdx(index);
+    setRouteCoords(chosen.coords);
+    setRouteDistanceKm(chosen.distanceKm);
+    setRouteDurationMin(chosen.durationMin);
+    setConfirmedCode(null);
+  }
+
+  // 5. Pesquisa de rua / ponto de referência via Nominatim (OpenStreetMap gratuito)
+  async function handleGeocodeSearch(target: "pickup" | "destination") {
+    const raw = (target === "pickup" ? pickupAddress : destAddress).trim();
+    if (!raw) {
+      setGpsStatus("Digite o nome da rua ou ponto de referência para pesquisar.");
+      return;
+    }
+    setSearchingTarget(target);
+    setGpsStatus(`A localizar "${raw}" em Angola…`);
+    try {
+      const q = encodeURIComponent(`${raw}, Luanda, Angola`);
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ao&q=${q}`
+      );
+      if (!res.ok) throw new Error("Nominatim unavailable");
+      const items = (await res.json()) as Array<{ lat: string; lon: string; display_name: string }>;
+      const first = items[0];
+      if (!first) {
+        setGpsStatus(`Não encontrado "${raw}". Pode clicar directamente no mapa.`);
+        return;
+      }
+      const pt: GeoPoint = {
+        lat: Number(Number(first.lat).toFixed(5)),
+        lng: Number(Number(first.lon).toFixed(5)),
+        label: raw,
+      };
+      if (target === "pickup") setCustomPickup(pt);
+      else setCustomDestination(pt);
+      setConfirmedCode(null);
+      setGpsStatus(`Pino movido para: ${raw}`);
+    } catch {
+      setGpsStatus("Pesquisa indisponível agora. Use o selector ou marque no mapa.");
+    } finally {
+      setSearchingTarget(null);
+    }
+  }
 
   function handleMapPick(pt: GeoPoint) {
     if (pickMode === "pickup") {
@@ -290,6 +383,27 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
     );
   }
 
+  const isHeavyVehicle = HEAVY_VEHICLE_SLUGS.has(selectedEntry.cat.slug);
+  const altRoutes = routeOptions
+    .filter((_, idx) => idx !== selectedRouteIdx)
+    .map((r) => r.coords);
+  const liveTruckPoint: GeoPoint | null = (() => {
+    if (!confirmedCode) return null;
+    if (routeCoords && routeCoords.length >= 2) {
+      const idx = Math.min(
+        routeCoords.length - 1,
+        Math.floor(liveProgress * (routeCoords.length - 1))
+      );
+      const pt = routeCoords[idx]!;
+      return { lat: pt[0], lng: pt[1], label: "Viatura em trânsito" };
+    }
+    return {
+      lat: pickup.lat + (destination.lat - pickup.lat) * liveProgress,
+      lng: pickup.lng + (destination.lng - pickup.lng) * liveProgress,
+      label: "Viatura em trânsito",
+    };
+  })();
+
   function handleRequestNow() {
     setConfirmedCode(`CAO-${new Date().getFullYear()}-${String(Date.now()).slice(-4)}`);
   }
@@ -303,8 +417,12 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
             pickup={pickup}
             destination={destination}
             routeCoords={routeCoords}
+            altRoutes={altRoutes}
+            liveTruckPoint={liveTruckPoint}
             nearbyVehicles={NEARBY_VEHICLES}
             hazards={visibleHazards}
+            restrictions={showRestrictions ? LUANDA_HEAVY_RESTRICTIONS : []}
+            pois={showPois ? LUANDA_DRIVER_POIS : []}
             pickMode={pickMode}
             onMapPick={handleMapPick}
             heightClass="h-[290px] sm:h-[380px] lg:h-[480px]"
@@ -320,7 +438,19 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
           )}
         </div>
 
-        {/* Controlos rápidos para marcar origem/destino no mapa */}
+        {/* 3. Aviso automático para camiões pesados */}
+        {isHeavyVehicle && showRestrictions && (
+          <div className="flex items-start gap-2 rounded-xl border border-red-400/50 bg-red-50 px-3 py-2 text-[11px] text-red-900 dark:border-red-700/50 dark:bg-red-950/40 dark:text-red-200">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+            <span>
+              <strong>Alerta para {selectedEntry.cat.name}:</strong> existem{" "}
+              <strong>{LUANDA_HEAVY_RESTRICTIONS.length} restrições</strong> marcadas no mapa
+              (ponte baixa &lt; 3,8 m, horário restrito, via estreita e piso degradado).
+            </span>
+          </div>
+        )}
+
+        {/* Controlos rápidos para marcar origem/destino + selector de rotas alternativas */}
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -347,12 +477,32 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
             {pickMode === "destination" ? "A escolher destino…" : "Marcar destino no mapa"}
           </button>
           <span className="ml-auto text-[11px] text-slate-500 dark:text-slate-400">
-            Rota mais curta:{" "}
+            Rota:{" "}
             <strong className="text-slate-800 dark:text-slate-200">{distanceKm} km</strong> · ~
             <strong className="text-slate-800 dark:text-slate-200">{durationMin} min</strong>{" "}
-            ({routeSource === "osrm" ? "real via estrada" : "estimada"})
+            ({routeSource === "osrm" ? "real" : "estimada"})
           </span>
         </div>
+
+        {/* 2. Chips de rotas alternativas (OSRM) */}
+        {routeOptions.length > 1 && (
+          <div className="flex flex-wrap gap-1.5">
+            {routeOptions.map((opt, idx) => (
+              <button
+                key={opt.label}
+                type="button"
+                onClick={() => selectRouteOption(idx)}
+                className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                  selectedRouteIdx === idx
+                    ? "border-orange-500 bg-orange-600 text-white"
+                    : "border-slate-300 bg-white text-slate-700 hover:border-orange-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                }`}
+              >
+                {opt.label}: {opt.distanceKm} km · ~{opt.durationMin} min
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Camadas de alertas viários partilhadas em tempo real com motoristas */}
         <RoadHazardsBar
@@ -360,6 +510,12 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
           activeTypes={activeHazardTypes}
           onToggleType={toggleHazardType}
           onReport={handleReportHazard}
+          onVote={voteHazard}
+          realtimeActive={realtimeActive}
+          showRestrictions={showRestrictions}
+          onToggleRestrictions={() => setShowRestrictions((v) => !v)}
+          showPois={showPois}
+          onTogglePois={() => setShowPois((v) => !v)}
         />
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
@@ -407,17 +563,28 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
                 <Crosshair className="h-4 w-4" />
               </button>
             </div>
-            <input
-              type="text"
-              value={pickupAddress}
-              onChange={(e) => {
-                setPickupAddress(e.target.value);
-                setConfirmedCode(null);
-              }}
-              placeholder="Rua, bairro, armazém, n.º ou referência…"
-              aria-label="Endereço minucioso de origem"
-              className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none sm:text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-            />
+            <div className="flex gap-1.5">
+              <input
+                type="text"
+                value={pickupAddress}
+                onChange={(e) => {
+                  setPickupAddress(e.target.value);
+                  setConfirmedCode(null);
+                }}
+                placeholder="Rua, bairro, armazém, n.º ou referência…"
+                aria-label="Endereço minucioso de origem"
+                className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none sm:text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              />
+              <button
+                type="button"
+                onClick={() => handleGeocodeSearch("pickup")}
+                disabled={searchingTarget === "pickup"}
+                title="Localizar rua no mapa"
+                className="inline-flex shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white px-2 text-slate-700 hover:border-emerald-500 hover:text-emerald-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              >
+                <Search className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
 
           <div className="space-y-2 rounded-xl border border-orange-500/40 bg-orange-50/40 px-3 py-2.5 dark:bg-orange-500/10">
@@ -452,17 +619,28 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
                 Paragem
               </button>
             </div>
-            <input
-              type="text"
-              value={destAddress}
-              onChange={(e) => {
-                setDestAddress(e.target.value);
-                setConfirmedCode(null);
-              }}
-              placeholder="Rua, condomínio, porta, piso ou referência…"
-              aria-label="Endereço minucioso de destino"
-              className="w-full rounded-lg border border-orange-200/80 bg-white px-2.5 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-orange-500 focus:outline-none sm:text-xs dark:border-orange-500/30 dark:bg-slate-900 dark:text-slate-100"
-            />
+            <div className="flex gap-1.5">
+              <input
+                type="text"
+                value={destAddress}
+                onChange={(e) => {
+                  setDestAddress(e.target.value);
+                  setConfirmedCode(null);
+                }}
+                placeholder="Rua, condomínio, porta, piso ou referência…"
+                aria-label="Endereço minucioso de destino"
+                className="min-w-0 flex-1 rounded-lg border border-orange-200/80 bg-white px-2.5 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-orange-500 focus:outline-none sm:text-xs dark:border-orange-500/30 dark:bg-slate-900 dark:text-slate-100"
+              />
+              <button
+                type="button"
+                onClick={() => handleGeocodeSearch("destination")}
+                disabled={searchingTarget === "destination"}
+                title="Localizar destino no mapa"
+                className="inline-flex shrink-0 items-center justify-center rounded-lg border border-orange-300 bg-white px-2 text-orange-600 hover:bg-orange-50 dark:border-orange-500/40 dark:bg-slate-900"
+              >
+                <Search className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
 
           {gpsStatus && (
@@ -709,6 +887,19 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
                 <br />
                 <strong>Destino:</strong> {destLabel}
               </p>
+
+              {/* 6. Link de partilha de rastreamento ao vivo via WhatsApp */}
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(
+                  `CargaAO · Pedido ${confirmedCode} em trânsito (${Math.round(liveProgress * 100)}%)\nViatura: ${selectedEntry.cat.name} · ${assigned.brand} · ${assigned.plate}\nMotorista: ${assigned.driver} (${assigned.phone})\nRota: ${pickupLabel} → ${destLabel}\nTotal: ${formatAOA(selectedTotalAoa)}`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-emerald-500"
+              >
+                <MessageCircle className="h-3.5 w-3.5" />
+                Partilhar rastreio ao vivo no WhatsApp ({Math.round(liveProgress * 100)}%)
+              </a>
             </div>
           );
         })()}
