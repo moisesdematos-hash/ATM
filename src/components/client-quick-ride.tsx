@@ -431,9 +431,15 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
             <span className="h-2 w-2 rounded-full bg-emerald-400" />
             {NEARBY_VEHICLES.length} veículos perto · {visibleHazards.length} alertas
           </div>
-          {pickMode !== "none" && (
+          {pickMode !== "none" ? (
             <div className="pointer-events-none absolute bottom-3 left-3 z-[400] rounded-full bg-orange-600 px-3 py-1 text-[11px] font-bold text-white shadow-lg">
               Toque no mapa para marcar {pickMode === "pickup" ? "a ORIGEM" : "o DESTINO"}
+            </div>
+          ) : (
+            <div className="pointer-events-none absolute bottom-3 left-3 z-[400] inline-flex items-center gap-2 rounded-full bg-slate-950/90 px-3.5 py-1.5 text-[11px] font-bold text-white shadow-lg backdrop-blur">
+              <span className="h-2 w-2 rounded-full bg-orange-500" />
+              <span className="font-mono text-amber-300">{distanceKm} km</span>
+              <span className="text-slate-300">~{durationMin} min</span>
             </div>
           )}
         </div>

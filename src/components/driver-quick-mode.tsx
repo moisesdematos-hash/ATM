@@ -145,6 +145,57 @@ export function DriverQuickMode() {
   const pickupPoint = LUANDA_ZONE_PRESETS[offer.pickupZone] ?? LUANDA_ZONE_PRESETS.Viana!;
   const destPoint = LUANDA_ZONE_PRESETS[offer.destZone] ?? LUANDA_ZONE_PRESETS.Kilamba!;
 
+  const [routeCoords, setRouteCoords] = useState<[number, number][] | undefined>(undefined);
+  const [altRoutes, setAltRoutes] = useState<[number, number][][]>([]);
+  const [liveKm, setLiveKm] = useState<number | null>(null);
+  const [liveMin, setLiveMin] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!isOnline || dataSaver) {
+      setRouteCoords(undefined);
+      setAltRoutes([]);
+      setLiveKm(null);
+      setLiveMin(null);
+      return;
+    }
+    let cancelled = false;
+    const url = `https://router.project-osrm.org/route/v1/driving/${pickupPoint.lng},${pickupPoint.lat};${destPoint.lng},${destPoint.lat}?overview=full&geometries=geojson&alternatives=true`;
+    fetch(url)
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error("OSRM unavailable"))))
+      .then(
+        (data: {
+          routes?: Array<{
+            distance: number;
+            duration: number;
+            geometry: { coordinates: [number, number][] };
+          }>;
+        }) => {
+          if (cancelled) return;
+          const list = data.routes ?? [];
+          if (!list[0]) return;
+          setRouteCoords(list[0].geometry.coordinates.map(([lng, lat]) => [lat, lng]));
+          setAltRoutes(
+            list.slice(1, 3).map((r) => r.geometry.coordinates.map(([lng, lat]) => [lat, lng]))
+          );
+          setLiveKm(Math.max(0.5, Number((list[0].distance / 1000).toFixed(1))));
+          setLiveMin(Math.max(5, Math.round(list[0].duration / 60)));
+        }
+      )
+      .catch(() => {
+        if (cancelled) return;
+        setRouteCoords(undefined);
+        setAltRoutes([]);
+        setLiveKm(null);
+        setLiveMin(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOnline, dataSaver, pickupPoint.lat, pickupPoint.lng, destPoint.lat, destPoint.lng]);
+
+  const displayedKm = liveKm ?? offer.distanceKm;
+  const displayedMin = liveMin ?? offer.durationMin;
+
   function handleAccept() {
     if (!hasBalanceForTrip) {
       setShowTopUp(true);
@@ -346,6 +397,8 @@ export function DriverQuickMode() {
               <LuandaRideMap
                 pickup={pickupPoint}
                 destination={isOnline ? destPoint : undefined}
+                routeCoords={isOnline ? routeCoords : undefined}
+                altRoutes={isOnline ? altRoutes : []}
                 hazards={visibleHazards}
                 restrictions={showRestrictions ? LUANDA_HEAVY_RESTRICTIONS : []}
                 pois={showPois ? LUANDA_DRIVER_POIS : []}
@@ -358,6 +411,18 @@ export function DriverQuickMode() {
                 <span className="h-2 w-2 rounded-full bg-amber-400" />
                 {visibleHazards.length} alertas na via
               </div>
+              {isOnline && (
+                <div className="pointer-events-none absolute bottom-3 left-3 z-[400] inline-flex items-center gap-2 rounded-full bg-slate-950/90 px-3.5 py-1.5 text-[11px] font-bold text-white shadow-lg backdrop-blur">
+                  <span className="h-2 w-2 rounded-full bg-orange-500" />
+                  <span>
+                    {offer.pickupZone} → {offer.destZone}
+                  </span>
+                  <span className="font-mono text-amber-300">
+                    {displayedKm} km
+                  </span>
+                  <span className="text-slate-300">~{displayedMin} min</span>
+                </div>
+              )}
             </div>
           )}
 
