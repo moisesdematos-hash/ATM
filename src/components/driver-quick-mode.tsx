@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   CheckCircle2,
@@ -9,6 +9,7 @@ import {
   Power,
   ShieldCheck,
   Wallet,
+  WifiOff,
   XCircle,
 } from "lucide-react";
 import { LUANDA_ZONE_PRESETS } from "@/modules/service-areas/schemas";
@@ -74,6 +75,32 @@ export function DriverQuickMode() {
   const [todayEarningsAoa, setTodayEarningsAoa] = useState(184000);
   const [showTopUp, setShowTopUp] = useState(false);
   const [topUpMethod, setTopUpMethod] = useState("Multicaixa Express");
+  const [dataSaver, setDataSaver] = useState(false);
+
+  useEffect(() => {
+    try {
+      setDataSaver(window.localStorage.getItem("carga-ao:driver-data-saver-v1") === "1");
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  function toggleDataSaver() {
+    setDataSaver((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem("carga-ao:driver-data-saver-v1", next ? "1" : "0");
+      } catch {
+        // ignore
+      }
+      setFeedback(
+        next
+          ? "Economia de Dados activada: mapa pesado desligado e GPS reduzido para poupar internet."
+          : "Economia de Dados desactivada: mapa completo reactivado."
+      );
+      return next;
+    });
+  }
 
   const offer = OFFERS[offerIdx % OFFERS.length]!;
   const commission = calculateHybridCommission({
@@ -170,21 +197,36 @@ export function DriverQuickMode() {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setIsOnline((v) => !v);
-              setFeedback(null);
-            }}
-            className={`inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold text-white shadow-lg transition ${
-              isOnline
-                ? "bg-emerald-600 shadow-emerald-600/25 hover:bg-emerald-500"
-                : "bg-slate-700 hover:bg-slate-600"
-            }`}
-          >
-            <Power className="h-4 w-4" />
-            {isOnline ? "ONLINE (a receber)" : "FICAR ONLINE"}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleDataSaver}
+              aria-pressed={dataSaver}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2.5 text-xs font-bold transition ${
+                dataSaver
+                  ? "border-sky-500 bg-sky-600 text-white shadow-sm"
+                  : "border-slate-300 bg-slate-50 text-slate-700 hover:border-sky-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              }`}
+            >
+              <WifiOff className="h-3.5 w-3.5" />
+              {dataSaver ? "Economia: ON" : "Economia de Dados"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsOnline((v) => !v);
+                setFeedback(null);
+              }}
+              className={`inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold text-white shadow-lg transition ${
+                isOnline
+                  ? "bg-emerald-600 shadow-emerald-600/25 hover:bg-emerald-500"
+                  : "bg-slate-700 hover:bg-slate-600"
+              }`}
+            >
+              <Power className="h-4 w-4" />
+              {isOnline ? "ONLINE (a receber)" : "FICAR ONLINE"}
+            </button>
+          </div>
         </div>
 
         {showTopUp && (
@@ -222,15 +264,62 @@ export function DriverQuickMode() {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-12">
-        {/* Mapa com a área declarada (círculo verde) */}
+        {/* Mapa com a área declarada (ou resumo leve em modo Economia de Dados) */}
         <div className="lg:col-span-7">
-          <LuandaRideMap
-            pickup={pickupPoint}
-            destination={isOnline ? destPoint : undefined}
-            serviceCenter={LUANDA_ZONE_PRESETS.Viana}
-            serviceRadiusKm={18}
-            heightClass="h-[280px] sm:h-[360px] lg:h-[420px]"
-          />
+          {dataSaver ? (
+            <div className="flex h-[280px] flex-col justify-between rounded-2xl border border-sky-500/40 bg-sky-50/70 p-6 dark:bg-sky-950/30 sm:h-[360px] lg:h-[420px]">
+              <div className="space-y-3">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-600 px-3 py-1 text-[11px] font-bold text-white">
+                  <WifiOff className="h-3.5 w-3.5" />
+                  Modo Economia de Dados activo
+                </span>
+                <h3 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
+                  {offer.pickupZone} → {offer.destZone}
+                </h3>
+                <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                  Os tiles do mapa estão desligados para poupar internet móvel (3G/4G). O GPS
+                  envia posição apenas a cada <strong>60 segundos</strong> quando parado.
+                </p>
+              </div>
+
+              <dl className="grid grid-cols-2 gap-3 rounded-xl border border-sky-200 bg-white/85 p-4 text-xs dark:border-sky-800/60 dark:bg-slate-900/80 sm:grid-cols-4">
+                <div>
+                  <dt className="text-[10px] uppercase tracking-wider text-slate-500">Distância</dt>
+                  <dd className="mt-0.5 font-mono font-bold">{offer.distanceKm} km</dd>
+                </div>
+                <div>
+                  <dt className="text-[10px] uppercase tracking-wider text-slate-500">Tempo est.</dt>
+                  <dd className="mt-0.5 font-mono font-bold">~{offer.durationMin} min</dd>
+                </div>
+                <div>
+                  <dt className="text-[10px] uppercase tracking-wider text-slate-500">Área</dt>
+                  <dd className="mt-0.5 font-semibold">Viana · 18 km</dd>
+                </div>
+                <div>
+                  <dt className="text-[10px] uppercase tracking-wider text-slate-500">Cobertura</dt>
+                  <dd className={`mt-0.5 font-bold ${offer.inDeclaredArea ? "text-emerald-600" : "text-amber-600"}`}>
+                    {offer.inDeclaredArea ? "Compatível" : "Extensão"}
+                  </dd>
+                </div>
+              </dl>
+
+              <button
+                type="button"
+                onClick={toggleDataSaver}
+                className="w-fit rounded-lg border border-sky-500/50 bg-white px-3.5 py-2 text-xs font-bold text-sky-700 hover:bg-sky-50 dark:bg-slate-900 dark:text-sky-300"
+              >
+                Mostrar mapa completo
+              </button>
+            </div>
+          ) : (
+            <LuandaRideMap
+              pickup={pickupPoint}
+              destination={isOnline ? destPoint : undefined}
+              serviceCenter={LUANDA_ZONE_PRESETS.Viana}
+              serviceRadiusKm={18}
+              heightClass="h-[280px] sm:h-[360px] lg:h-[420px]"
+            />
+          )}
         </div>
 
         {/* Cartão de oferta / viagem passo a passo */}
