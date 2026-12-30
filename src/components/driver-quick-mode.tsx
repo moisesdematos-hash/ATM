@@ -106,6 +106,10 @@ export function DriverQuickMode() {
   const [showTopUp, setShowTopUp] = useState(false);
   const [topUpMethod, setTopUpMethod] = useState("Multicaixa Express");
   const [dataSaver, setDataSaver] = useState(false);
+  const [showCancelTrip, setShowCancelTrip] = useState(false);
+  const [cancelTripReason, setCancelTripReason] = useState<
+    "technical_failure" | "safety_concern" | "unavailable_schedule" | "other_justified"
+  >("technical_failure");
 
   useEffect(() => {
     try {
@@ -220,6 +224,25 @@ export function DriverQuickMode() {
     });
     setFeedback(`${decision.status === "protected_exempt" ? "0 penalização:" : "Registado:"} ${decision.decisionExplanation}`);
     setOfferIdx((i) => i + 1);
+  }
+
+  function handleCancelTrip() {
+    const decision = evaluatePenaltyProtection({
+      transporterId: "driver-demo",
+      bookingId: offer.code,
+      eventType: "refusal",
+      offerWasCompatible: offer.inDeclaredArea,
+      isVoluntaryExtensionOffer: !offer.inDeclaredArea,
+      reasonCode: cancelTripReason,
+    });
+    setTripStep(null);
+    setShowCancelTrip(false);
+    setOfferIdx((i) => i + 1);
+    setFeedback(
+      `Viagem ${offer.code} cancelada. ${
+        decision.status === "protected_exempt" ? "0 penalização:" : "Registado:"
+      } ${decision.decisionExplanation}`
+    );
   }
 
   function handleAdvanceStep() {
@@ -519,6 +542,54 @@ export function DriverQuickMode() {
               >
                 {TRIP_STEPS[tripStep]}
               </button>
+
+              {!showCancelTrip ? (
+                <button
+                  type="button"
+                  onClick={() => setShowCancelTrip(true)}
+                  className="w-full rounded-xl border border-red-300 px-4 py-2.5 text-xs font-semibold text-red-600 transition hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-950/40"
+                >
+                  Cancelar viagem
+                </button>
+              ) : (
+                <div className="space-y-2 rounded-xl border border-red-300/70 bg-red-50/40 p-3 dark:border-red-800/70 dark:bg-red-950/20">
+                  <select
+                    value={cancelTripReason}
+                    onChange={(e) =>
+                      setCancelTripReason(
+                        e.target.value as
+                          | "technical_failure"
+                          | "safety_concern"
+                          | "unavailable_schedule"
+                          | "other_justified"
+                      )
+                    }
+                    aria-label="Motivo do cancelamento da viagem"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+                  >
+                    <option value="technical_failure">Avaria / problema técnico / GPS</option>
+                    <option value="safety_concern">Incidente ou perigo na via</option>
+                    <option value="unavailable_schedule">Impossibilidade imprevista</option>
+                    <option value="other_justified">Outro motivo justificado</option>
+                  </select>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowCancelTrip(false)}
+                      className="flex-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-[11px] font-semibold dark:border-slate-700 dark:bg-slate-900"
+                    >
+                      Continuar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleCancelTrip}
+                      className="flex-1 rounded-lg bg-red-600 px-2 py-1.5 text-[11px] font-bold text-white hover:bg-red-500"
+                    >
+                      Confirmar
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
             <div className="space-y-4">

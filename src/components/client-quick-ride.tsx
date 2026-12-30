@@ -151,6 +151,9 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
   }
   const [gpsStatus, setGpsStatus] = useState<string | null>(null);
   const [confirmedCode, setConfirmedCode] = useState<string | null>(null);
+  const [showCancelForm, setShowCancelForm] = useState(false);
+  const [cancelReason, setCancelReason] = useState("Mudei de ideias");
+  const [cancelledNotice, setCancelledNotice] = useState<string | null>(null);
   const { hazards, addHazard, voteHazard, realtimeActive } = useRoadHazards();
   const [activeHazardTypes, setActiveHazardTypes] = useState<HazardType[]>([...HAZARD_TYPES]);
 
@@ -411,7 +414,17 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
   })();
 
   function handleRequestNow() {
+    setCancelledNotice(null);
+    setShowCancelForm(false);
     setConfirmedCode(`CAO-${new Date().getFullYear()}-${String(Date.now()).slice(-4)}`);
+  }
+
+  function handleConfirmCancel() {
+    if (!confirmedCode) return;
+    setCancelledNotice(`Pedido ${confirmedCode} cancelado (${cancelReason}). Sem cobrança adicional.`);
+    setConfirmedCode(null);
+    setShowCancelForm(false);
+    setLiveProgress(0);
   }
 
   return (
@@ -923,6 +936,12 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
           {selectedEntry.cat.name} — {formatAOA(selectedTotalAoa)}
         </button>
 
+        {cancelledNotice && !confirmedCode && (
+          <div className="rounded-xl border border-amber-400/50 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-600/40 dark:bg-amber-950/40 dark:text-amber-200">
+            {cancelledNotice}
+          </div>
+        )}
+
         {confirmedCode && (() => {
           const assigned = DRIVER_PROFILES_BY_GROUP[selectedEntry.cat.group];
           const tonnage =
@@ -1033,6 +1052,47 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
                 <MessageCircle className="h-3.5 w-3.5" />
                 Partilhar rastreio ao vivo no WhatsApp ({Math.round(liveProgress * 100)}%)
               </a>
+
+              {/* Cancelamento do pedido com motivo */}
+              {!showCancelForm ? (
+                <button
+                  type="button"
+                  onClick={() => setShowCancelForm(true)}
+                  className="w-full rounded-lg border border-red-300 bg-white px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50 dark:border-red-800 dark:bg-slate-900 dark:text-red-400 dark:hover:bg-red-950/40"
+                >
+                  Cancelar pedido
+                </button>
+              ) : (
+                <div className="space-y-2 rounded-lg border border-red-300/70 bg-white p-2.5 dark:border-red-800/70 dark:bg-slate-900">
+                  <select
+                    value={cancelReason}
+                    onChange={(e) => setCancelReason(e.target.value)}
+                    aria-label="Motivo do cancelamento"
+                    className="w-full rounded-md border border-slate-300 bg-slate-50 px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950"
+                  >
+                    <option value="Mudei de ideias">Mudei de ideias</option>
+                    <option value="Tempo de espera elevado">Tempo de espera elevado</option>
+                    <option value="Endereço errado">Endereço errado</option>
+                    <option value="Outro motivo">Outro motivo</option>
+                  </select>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowCancelForm(false)}
+                      className="flex-1 rounded-md border border-slate-300 px-2 py-1.5 text-[11px] font-semibold dark:border-slate-700"
+                    >
+                      Manter pedido
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleConfirmCancel}
+                      className="flex-1 rounded-md bg-red-600 px-2 py-1.5 text-[11px] font-bold text-white hover:bg-red-500"
+                    >
+                      Confirmar
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           );
         })()}
