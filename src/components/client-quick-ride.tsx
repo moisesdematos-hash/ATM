@@ -118,6 +118,10 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
   const [showPois, setShowPois] = useState(false);
   const [searchingTarget, setSearchingTarget] = useState<"pickup" | "destination" | null>(null);
   const [liveProgress, setLiveProgress] = useState(0);
+  const [forOtherPerson, setForOtherPerson] = useState(false);
+  const [recipientName, setRecipientName] = useState("");
+  const [recipientPhone, setRecipientPhone] = useState("");
+  const [driverNotes, setDriverNotes] = useState("");
   const [selectedSlug, setSelectedSlug] = useState<string>("open-bed-truck");
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [activeGroup, setActiveGroup] = useState<VehicleGroup>("commercial_transport");
@@ -807,6 +811,88 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
           </div>
         </div>
 
+        {/* Pedir para outra pessoa + Instruções para o motorista */}
+        <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/80 p-3 dark:border-slate-800 dark:bg-slate-950/60">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+              Quem vai receber / acompanhar?
+            </span>
+            <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-[10px] font-semibold dark:border-slate-700 dark:bg-slate-900">
+              <button
+                type="button"
+                onClick={() => {
+                  setForOtherPerson(false);
+                  setConfirmedCode(null);
+                }}
+                className={`rounded-md px-2 py-1 transition ${
+                  !forOtherPerson
+                    ? "bg-slate-900 text-white dark:bg-orange-600"
+                    : "text-slate-600 dark:text-slate-300"
+                }`}
+              >
+                Para mim
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setForOtherPerson(true);
+                  setConfirmedCode(null);
+                }}
+                className={`rounded-md px-2 py-1 transition ${
+                  forOtherPerson
+                    ? "bg-orange-600 text-white"
+                    : "text-slate-600 dark:text-slate-300"
+                }`}
+              >
+                Outra pessoa
+              </button>
+            </div>
+          </div>
+
+          {forOtherPerson && (
+            <div className="grid gap-2 sm:grid-cols-2">
+              <input
+                type="text"
+                value={recipientName}
+                onChange={(e) => {
+                  setRecipientName(e.target.value);
+                  setConfirmedCode(null);
+                }}
+                placeholder="Nome de quem recebe…"
+                aria-label="Nome da outra pessoa"
+                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm sm:text-xs dark:border-slate-700 dark:bg-slate-900"
+              />
+              <input
+                type="tel"
+                value={recipientPhone}
+                onChange={(e) => {
+                  setRecipientPhone(e.target.value);
+                  setConfirmedCode(null);
+                }}
+                placeholder="Telefone (+244 9…)"
+                aria-label="Telefone da outra pessoa"
+                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm sm:text-xs dark:border-slate-700 dark:bg-slate-900"
+              />
+            </div>
+          )}
+
+          <div>
+            <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+              Instruções para o motorista (opcional)
+            </label>
+            <textarea
+              rows={2}
+              value={driverNotes}
+              onChange={(e) => {
+                setDriverNotes(e.target.value);
+                setConfirmedCode(null);
+              }}
+              placeholder="Ex.: Portão azul, ligar 10 min antes, carga frágil, precisa ajuda na descarga…"
+              className="mt-1 w-full resize-none rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm placeholder:text-slate-400 focus:border-orange-500 focus:outline-none sm:text-xs dark:border-slate-700 dark:bg-slate-900"
+            />
+          </div>
+        </div>
+
         {/* Botão único de acção */}
         <button
           type="button"
@@ -892,12 +978,34 @@ export function ClientQuickRide({ onOpenMultiStop }: ClientQuickRideProps) {
                 <strong>Origem:</strong> {pickupLabel}
                 <br />
                 <strong>Destino:</strong> {destLabel}
+                {forOtherPerson && (recipientName.trim() || recipientPhone.trim()) && (
+                  <>
+                    <br />
+                    <strong>Pedido para:</strong>{" "}
+                    {recipientName.trim() || "Outra pessoa"}
+                    {recipientPhone.trim() ? ` (${recipientPhone.trim()})` : ""}
+                  </>
+                )}
+                {driverNotes.trim() && (
+                  <>
+                    <br />
+                    <strong>Instruções:</strong> {driverNotes.trim()}
+                  </>
+                )}
               </p>
 
               {/* 6. Link de partilha de rastreamento ao vivo via WhatsApp */}
               <a
-                href={`https://wa.me/?text=${encodeURIComponent(
-                  `CargaAO · Pedido ${confirmedCode} em trânsito (${Math.round(liveProgress * 100)}%)\nViatura: ${selectedEntry.cat.name} · ${assigned.brand} · ${assigned.plate}\nMotorista: ${assigned.driver} (${assigned.phone})\nRota: ${pickupLabel} → ${destLabel}\nTotal: ${formatAOA(selectedTotalAoa)}`
+                href={`https://wa.me/${
+                  forOtherPerson && recipientPhone.trim()
+                    ? recipientPhone.replace(/\D/g, "")
+                    : ""
+                }?text=${encodeURIComponent(
+                  `CargaAO · Pedido ${confirmedCode} em trânsito (${Math.round(liveProgress * 100)}%)\nViatura: ${selectedEntry.cat.name} · ${assigned.brand} · ${assigned.plate}\nMotorista: ${assigned.driver} (${assigned.phone})\nRota: ${pickupLabel} → ${destLabel}${
+                    forOtherPerson && (recipientName.trim() || recipientPhone.trim())
+                      ? `\nPara: ${recipientName.trim() || "Outra pessoa"} ${recipientPhone.trim()}`
+                      : ""
+                  }${driverNotes.trim() ? `\nInstruções: ${driverNotes.trim()}` : ""}\nTotal: ${formatAOA(selectedTotalAoa)}`
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
